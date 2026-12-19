@@ -1,0 +1,17 @@
+# Secrets - never commit these
+.env
+.env.*
+*.key
+*.pem
+api-key*
+key.txt
+config.local.*
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dependencies, if any are ever added
+node_modules/
