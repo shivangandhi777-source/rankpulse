@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RankPulse — oral exam practice</title>
+  <meta name="description" content="A voice-first oral exam examiner: it asks, you answer, it pushes back, then it scores the session and builds a 30-day patch.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <span class="mark">RankPulse</span>
+    <span class="tag">oral exam practice</span>
+  </header>
+
+  <main>
+    <section id="start-screen" class="card">
+      <h1>Answer it out loud, not in options.</h1>
+      <p class="lede">Pick a chapter. The examiner asks one question at a time, and pushes back when your answer is thin.</p>
+
+      <label for="chapter">Chapter</label>
+      <select id="chapter"></select>
+
+      <label for="key">Gemini API key <span class="hint">optional</span></label>
+      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key, or leave it empty">
+      <p class="fine">Leave it empty and the built-in examiner runs instead. A key stays in this tab for this session only: never saved, never committed, only sent to Google.</p>
+
+      <button id="start-btn" class="primary">Start the viva</button>
+    </section>
+
+    <section id="viva-screen" hidden>
+      <div class="viva-head">
+        <span id="counter" class="counter"></span>
+        <button id="end-btn" class="ghost">End session</button>
+      </div>
+
+      <p id="question" class="question" aria-live="polite"></p>
+
+      <textarea id="answer" rows="4" placeholder="Type your answer. Enter sends, Shift+Enter starts a new line."></textarea>
+
+      <div class="row">
+        <button id="send-btn" class="primary">Send answer</button>
+        <span id="status" class="status" role="status"></span>
+      </div>
+
+      <div id="transcript" class="transcript" aria-label="Conversation so far"></div>
+    </section>
+
+    <section id="summary-screen" class="card" hidden>
+      <h2>Session ended</h2>
+      <p class="summary-line"><strong id="summary-count">0</strong> questions, <strong id="summary-pushbacks">0</strong> follow-ups.</p>
+      <p class="fine">Scoring and the 30-day patch arrive in the next build.</p>
+      <button id="again-btn" class="primary">Start another</button>
+    </section>
+  </main>
+
+  <footer class="foot">RankPulse · Cosmo Hacks 2026 · Middle &amp; High School division</footer>
+
+  <script src="questions.js"></script>
+  <script src="examiner.js"></script>
+  <script src="gemini.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
