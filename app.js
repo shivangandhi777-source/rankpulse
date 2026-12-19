@@ -58,7 +58,7 @@
   function renderQuestion(turn) {
     el.question.textContent = turn.question;
     el.question.dataset.kind = turn.kind || 'question';
-    el.counter.textContent = 'Question ' + (state.questions + 1) + (turn.kind === 'pushback' ? ' · follow-up' : '');
+    el.counter.textContent = 'Question ' + state.questions + (turn.kind === 'pushback' ? ' · follow-up' : '');
     el.answer.value = '';
     el.answer.focus();
   }
