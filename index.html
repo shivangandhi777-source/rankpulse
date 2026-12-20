@@ -25,6 +25,12 @@
       <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key, or leave it empty">
       <p class="fine">Leave it empty and the built-in examiner runs instead. A key stays in this tab for this session only: never saved, never committed, only sent to Google.</p>
 
+      <label for="model">Model</label>
+      <select id="model">
+        <option value="gemini-flash-lite-latest">Flash Lite — default</option>
+        <option value="gemini-flash-latest">Flash — slower, more careful</option>
+      </select>
+
       <button id="start-btn" class="primary">Start the viva</button>
     </section>
 
