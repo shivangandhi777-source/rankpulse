@@ -10,7 +10,12 @@
   'use strict';
 
   var NS = (root.RankPulse = root.RankPulse || {});
-  var MODEL = 'gemini-4-hydrogen';
+
+  // Google's stable aliases, not pinned version names: pinned names get retired
+  // for new keys (gemini-2.5-flash and gemini-2.0-flash now refuse new users).
+  var DEFAULT_MODEL = 'gemini-flash-lite-latest';
+  var CAREFUL_MODEL = 'gemini-flash-latest';
+  var MODELS = [DEFAULT_MODEL, CAREFUL_MODEL];
   var ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
   function systemPrompt(chapterTitle) {
@@ -55,6 +60,7 @@
   NS.geminiTurn = function (options) {
     var apiKey = options.apiKey;
     var history = options.history || [];
+    var model = MODELS.indexOf(options.model) !== -1 ? options.model : DEFAULT_MODEL;
     if (!apiKey) return Promise.reject(new Error('no key'));
 
     var body = {
@@ -68,7 +74,7 @@
       generationConfig: { temperature: 0.8, responseMimeType: 'application/json' }
     };
 
-    return fetch(ENDPOINT + MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
+    return fetch(ENDPOINT + model + ':generateContent?key=' + encodeURIComponent(apiKey), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
@@ -93,5 +99,6 @@
       });
   };
 
-  NS.GEMINI_MODEL = MODEL;
+  NS.DEFAULT_MODEL = DEFAULT_MODEL;
+  NS.CAREFUL_MODEL = CAREFUL_MODEL;
 })(typeof window !== 'undefined' ? window : globalThis);
