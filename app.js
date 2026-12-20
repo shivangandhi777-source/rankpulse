@@ -82,6 +82,7 @@
       setStatus('Asking the examiner…');
       NS.geminiTurn({
         apiKey: state.apiKey,
+        model: state.model,
         chapterTitle: NS.findChapter(state.chapterId).title,
         history: state.history
       })
@@ -100,6 +101,7 @@
   function startSession() {
     state.chapterId = el.chapter.value;
     state.apiKey = el.key.value.trim();
+    state.model = el.model.value;
     state.useModel = Boolean(state.apiKey);
     state.engine = new NS.LocalExaminer(state.chapterId);
     state.history = [];
@@ -140,6 +142,7 @@
     el = {
       chapter: $('chapter'),
       key: $('key'),
+      model: $('model'),
       start: $('start-btn'),
       question: $('question'),
       counter: $('counter'),
