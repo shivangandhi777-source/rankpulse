@@ -24,7 +24,7 @@
     if (word.length > 4 && /ies$/.test(word)) return word.slice(0, -3) + 'y';
     if (word.length > 4 && /ing$/.test(word)) return word.slice(0, -3);
     if (word.length > 4 && /ed$/.test(word)) return word.slice(0, -2);
-    if (word.length > 3 && /es$/.test(word)) return word.slice(0, -2);
+    // Plurals: strip one s, never the es, so "vacuoles" lands on "vacuole".
     if (word.length > 3 && /s$/.test(word) && !/ss$/.test(word)) return word.slice(0, -1);
     return word;
   }
