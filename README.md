@@ -10,7 +10,7 @@ You can do a hundred multiple-choice questions and still freeze when someone ask
 
 ## Status
 
-**28 Dec 2026.** The viva speaks and listens: it reads the question out loud, you answer out loud, and the words land in the box. The questions come from a shared service so no student needs a key, and the weakness panel fills as you answer: one bar per concept, red, amber or green, from the same answers the examiner already reads. The score ring and the study patch are still to come.
+**28 Dec 2026.** The viva speaks and listens: it reads the question out loud, you answer out loud, and the words land in the box. The questions come from a shared service so no student needs a key, and the weakness panel fills as you answer: one bar per concept, red, amber or green, from the same answers the examiner already reads, and a score ring that fills as you go. The study patch is still to come.
 
 What has to work on demo day:
 
@@ -58,13 +58,14 @@ Nothing to set up: the questions come from a small shared service that holds one
 - Follow-ups when an answer is thin, harder questions when it is strong, and no question repeated in a session.
 - The weakness panel fills after every answer, and the summary repeats it with a grip figure and the concepts to revise first.
 - Works with no API key at all, and with no key field to fill in.
+- A score ring: the session score forms as you answer, top right of the viva, and lands big on the summary. It is the same figure as the grip line, from the same scorecard.
 - Reads each question out loud, and hears the answer: press "Answer out loud", speak, and it sends what it heard. A switch turns the reading out loud off.
 - Typing still works everywhere, and a browser with no microphone gets no microphone button.
 
 ## What does not work yet
 
 - The study patch built from the panel.
-- The score ring and the glowing orb.
+- The glowing orb while listening.
 - One chapter only.
 - Nothing, for the typed viva: it is live end to end.
 
