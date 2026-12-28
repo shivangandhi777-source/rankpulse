@@ -28,6 +28,11 @@
         <option value="gemini-flash-latest">Flash — slower, more careful</option>
       </select>
 
+      <label class="toggle" for="speak-toggle">
+        <input id="speak-toggle" type="checkbox" checked>
+        <span>Read the questions out loud</span>
+      </label>
+
       <details id="key-box" class="keybox">
         <summary>Using your own Gemini key <span class="hint">optional</span></summary>
         <label for="key">Gemini API key</label>
@@ -62,6 +67,7 @@
 
       <div class="row">
         <button id="send-btn" class="primary">Send answer</button>
+        <button id="mic-btn" class="ghost mic" type="button">Answer out loud</button>
         <span id="status" class="status" role="status"></span>
       </div>
 
@@ -94,6 +100,7 @@
   <script src="questions.js"></script>
   <script src="examiner.js"></script>
   <script src="scorecard.js"></script>
+  <script src="voice.js"></script>
   <script src="gemini.js"></script>
   <script src="app.js"></script>
 </body>
