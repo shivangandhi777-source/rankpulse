@@ -1,0 +1,285 @@
+/*
+ * The whole app in a real browser.
+ *
+ *   python3 -m http.server 8099   (from the repo root)
+ *   node tests/browser.test.mjs
+ *
+ * It drives the page the way a student does: clicks Start, types answers,
+ * clicks End, and reads what the screen actually says after every step.
+ * Screenshots land in tests/shots/.
+ */
+import { spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const URL_BASE = process.env.RANKPULSE_URL || 'http://127.0.0.1:8099/index.html';
+const PORT = 9223;
+const SHOTS = new URL('./shots/', import.meta.url).pathname;
+mkdirSync(SHOTS, { recursive: true });
+
+const chrome = spawn('google-chrome', [
+  '--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu',
+  '--hide-scrollbars', '--force-device-scale-factor=2',
+  `--remote-debugging-port=${PORT}`, '--user-data-dir=/tmp/rankpulse-cdp-profile',
+  'about:blank'
+], { stdio: 'ignore' });
+
+const failures = [];
+let passed = 0;
+function check(name, ok, detail) {
+  if (ok) { passed += 1; return; }
+  failures.push(name + (detail ? ' :: ' + detail : ''));
+}
+
+async function waitForChrome() {
+  for (let i = 0; i < 100; i += 1) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${PORT}/json/version`);
+      if (res.ok) return;
+    } catch (e) { /* not up yet */ }
+    await sleep(100);
+  }
+  throw new Error('chrome did not start');
+}
+
+let ws;
+let nextId = 1;
+const waiting = new Map();
+const consoleErrors = [];
+
+function send(method, params = {}) {
+  const id = nextId++;
+  ws.send(JSON.stringify({ id, method, params }));
+  return new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject });
+    setTimeout(() => {
+      if (waiting.has(id)) { waiting.delete(id); reject(new Error('timeout on ' + method)); }
+    }, 15000);
+  });
+}
+
+async function evaluate(expression) {
+  const res = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (res.exceptionDetails) throw new Error('page error: ' + JSON.stringify(res.exceptionDetails).slice(0, 300));
+  return res.result.value;
+}
+
+async function until(expression, label, ms = 8000) {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    if (await evaluate(expression)) return true;
+    await sleep(80);
+  }
+  throw new Error('timed out waiting for ' + label);
+}
+
+async function shot(name) {
+  const res = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(SHOTS + name + '.png', Buffer.from(res.data, 'base64'));
+}
+
+const panel = `(() => Array.from(document.querySelectorAll('#panel .concept')).map((r) => ({
+  concept: r.querySelector('.concept-name').textContent,
+  state: r.dataset.state,
+  width: r.querySelector('.concept-fill').style.width,
+  label: r.querySelector('.concept-state').textContent,
+  aria: r.getAttribute('aria-label')
+})))()`;
+
+const ANSWERS = [
+  ['How does an Amoeba take in food',
+    'It pushes out pseudopodia to engulf the food, which sits in a food vacuole where intracellular digestion happens.'],
+  ['A plant has no lungs',
+    'Gas comes in through the stomata, then moves by diffusion through the intercellular spaces inside the leaf.'],
+  ['You eat a chapati',
+    'Salivary amylase starts on the starch and makes maltose. Acid in the stomach stops it, pancreatic amylase carries on, and the villi absorb the sugar.'],
+  ['Arteries have thick elastic walls',
+    'Arteries carry blood at high pressure so they need muscle and elastic walls. Veins have valves because blood has to move against gravity.'],
+  ['Why is urine made inside the kidney',
+    'The nephron filters first and then does selective reabsorption, so it is not just a filter.'],
+  ['Water reaches the top',
+    'Transpiration pulls water up the xylem and cohesion holds the column together under tension.']
+];
+
+function answerFor(question) {
+  const hit = ANSWERS.find((pair) => question.startsWith(pair[0]));
+  return hit ? hit[1] : 'I am not sure about this one.';
+}
+
+try {
+  await waitForChrome();
+  const target = await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: 'PUT' }).then((r) => r.json());
+  ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.id && waiting.has(msg.id)) {
+      const w = waiting.get(msg.id);
+      waiting.delete(msg.id);
+      if (msg.error) w.reject(new Error(msg.error.message));
+      else w.resolve(msg.result);
+      return;
+    }
+    if (msg.method === 'Runtime.exceptionThrown') {
+      consoleErrors.push(String(msg.params.exceptionDetails.text || '') + ' ' + String((msg.params.exceptionDetails.exception || {}).description || ''));
+    }
+    if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
+      consoleErrors.push(msg.params.entry.text);
+    }
+  };
+
+  await send('Page.enable');
+  await send('Network.enable');
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
+  await send('Runtime.enable');
+  await send('Log.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+
+  await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
+  await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load');
+
+  /* start screen */
+  const start = await evaluate(`(() => ({
+    visible: !document.getElementById('start-screen').hidden,
+    chapters: document.getElementById('chapter').options.length,
+    keyClosed: document.getElementById('key-box') ? !document.getElementById('key-box').open : false,
+    keyValue: document.getElementById('key').value
+  }))()`);
+  check('start screen is showing', start.visible);
+  check('the chapter list is filled', start.chapters >= 1, String(start.chapters));
+  check('the key field starts collapsed', start.keyClosed);
+  check('no key is typed in', start.keyValue === '');
+  await shot('01-start-390');
+
+  /* the viva */
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'first question');
+  const opening = await evaluate(`(() => ({
+    viva: !document.getElementById('viva-screen').hidden,
+    counter: document.getElementById('counter').textContent,
+    rows: document.querySelectorAll('#panel .concept').length,
+    states: Array.from(document.querySelectorAll('#panel .concept')).map((r) => r.dataset.state),
+    status: document.getElementById('status').textContent
+  }))()`);
+  check('the viva screen opens', opening.viva);
+  check('one bar per concept', opening.rows === 6, String(opening.rows));
+  check('every bar starts unasked', opening.states.every((s) => s === 'unasked'), opening.states.join(','));
+  check('the built-in examiner says so', /Built-in examiner/.test(opening.status), opening.status);
+  await shot('02-viva-start-390');
+
+  const seen = [];
+  for (let i = 0; i < 8; i += 1) {
+    const question = await evaluate('document.getElementById("question").textContent');
+    if (!question || !question.trim()) break;
+    seen.push(question);
+    const answer = answerFor(question);
+    await evaluate(`(() => {
+      const box = document.getElementById('answer');
+      box.value = ${JSON.stringify(answer)};
+      document.getElementById('send-btn').click();
+    })()`);
+    await sleep(160);
+    await until('!document.getElementById("send-btn").disabled', 'turn ' + i);
+    const now = await evaluate(panel);
+    const nextQuestion = await evaluate('document.getElementById("question").textContent');
+    if (i === 0) {
+      check('the first strong answer turns its bar solid', now[0].state === 'solid', JSON.stringify(now[0]));
+      check('a solid bar is filled', now[0].width === '100%', now[0].width);
+      check('the bar has a spoken label', /: solid$/.test(now[0].aria || ''), now[0].aria);
+      await shot('03-after-first-answer-390');
+    }
+    if (!nextQuestion || nextQuestion === question) break;
+  }
+  check('no question was asked twice', new Set(seen).size === seen.length, String(seen.length));
+  check('the session moved through several questions', seen.length >= 3, String(seen.length));
+
+  const mid = await evaluate(panel);
+  check('bars are no longer all unasked', mid.some((r) => r.state !== 'unasked'), JSON.stringify(mid.map((r) => r.state)));
+  check('every scored bar has a width', mid.filter((r) => r.state !== 'unasked').every((r) => parseInt(r.width, 10) > 0),
+    JSON.stringify(mid.map((r) => r.width)));
+  check('every bar has a spoken state', mid.every((r) => r.aria && r.aria.length > 10));
+  await shot('04-viva-mid-390');
+
+  /* end and summary */
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'summary');
+  const summary = await evaluate(`(() => ({
+    count: document.getElementById('summary-count').textContent,
+    pushbacks: document.getElementById('summary-pushbacks').textContent,
+    grip: document.getElementById('summary-grip').textContent,
+    gripHidden: document.getElementById('summary-grip').hidden,
+    weak: document.getElementById('summary-weak').textContent,
+    weakHidden: document.getElementById('summary-weak').hidden,
+    rows: Array.from(document.querySelectorAll('#summary-panel .concept')).map((r) => r.dataset.state),
+    widths: Array.from(document.querySelectorAll('#summary-panel .concept-fill')).map((f) => f.style.width)
+  }))()`);
+  check('the summary counts the questions', Number(summary.count) >= 3, summary.count);
+  check('the summary shows a grip figure', /^Concept grip \d+% of the \d+ reached · \d+ solid, \d+ getting there, \d+ thin(, \d+ not reached)?\.$/.test(summary.grip), summary.grip);
+  check('the summary repeats one bar per concept', summary.rows.length === 6, String(summary.rows.length));
+  check('the summary names what to revise', !summary.weakHidden && summary.weak.length > 10, summary.weak);
+  check('the summary bars carry widths', summary.widths.some((w) => parseInt(w, 10) > 0), summary.widths.join(','));
+  await shot('05-summary-390');
+
+  /* a thin run, to prove red shows up and the state is not colour-only */
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'back to start');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'second session question');
+  for (let i = 0; i < 3; i += 1) {
+    const q = await evaluate('document.getElementById("question").textContent');
+    if (!q) break;
+    await evaluate(`(() => {
+      document.getElementById('answer').value = 'It just happens somehow.';
+      document.getElementById('send-btn').click();
+    })()`);
+    await sleep(160);
+    await until('!document.getElementById("send-btn").disabled', 'thin turn ' + i);
+  }
+  const thin = await evaluate(panel);
+  check('a thin answer turns its bar red', thin.some((r) => r.state === 'thin'), JSON.stringify(thin.map((r) => r.state)));
+  check('a thin bar still says so in words', thin.filter((r) => r.state === 'thin').every((r) => r.label === 'Thin'));
+  await shot('06-thin-390');
+
+  /* desktop */
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await sleep(250);
+  await shot('07-viva-desktop');
+
+  /* a session ended before any answer must not claim a score */
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'thin summary');
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'back to start again');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'third session question');
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'empty summary');
+  const empty = await evaluate(`(() => ({
+    count: document.getElementById('summary-count').textContent,
+    countWord: document.getElementById('summary-count-word').textContent,
+    gripHidden: document.getElementById('summary-grip').hidden,
+    weak: document.getElementById('summary-weak').textContent,
+    states: Array.from(document.querySelectorAll('#summary-panel .concept')).map((r) => r.dataset.state)
+  }))()`);
+  check('an empty session shows no grip figure', empty.gripHidden, JSON.stringify(empty));
+  check('an empty session counts the one question it asked, in the singular', empty.count === '1' && empty.countWord === 'question', JSON.stringify(empty));
+  check('an empty session says there is nothing to score', /nothing to score yet/.test(empty.weak), empty.weak);
+  check('an empty session leaves every bar unasked', empty.states.every((s) => s === 'unasked'), empty.states.join(','));
+
+  check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
+
+  if (failures.length) {
+    console.error('FAIL ' + failures.length + ' of ' + (passed + failures.length));
+    failures.forEach((f) => console.error('  - ' + f));
+    process.exitCode = 1;
+  } else {
+    console.log('ok ' + passed + ' browser checks');
+    console.log('screenshots in tests/shots/');
+  }
+} catch (e) {
+  console.error('driver error:', e.message);
+  process.exitCode = 1;
+} finally {
+  try { if (ws) ws.close(); } catch (e) { /* closed */ }
+  chrome.kill('SIGKILL');
+}

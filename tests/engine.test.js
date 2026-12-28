@@ -1,0 +1,145 @@
+/*
+ * The engine and the scorecard, without a browser.
+ *
+ *   node tests/engine.test.js
+ *
+ * It loads the same three files the page loads and plays whole sessions
+ * through them, so the scoring rules are checked without a click.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+['questions.js', 'examiner.js', 'scorecard.js'].forEach((file) => {
+  vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file });
+});
+
+const NS = globalThis.RankPulse;
+const BANK = globalThis.RANKPULSE_BANK;
+
+let passed = 0;
+const failures = [];
+
+function check(name, condition, detail) {
+  if (condition) {
+    passed += 1;
+    return;
+  }
+  failures.push(name + (detail ? ' :: ' + detail : ''));
+}
+
+function eq(name, actual, expected) {
+  check(name, JSON.stringify(actual) === JSON.stringify(expected), 'got ' + JSON.stringify(actual) + ', wanted ' + JSON.stringify(expected));
+}
+
+const chapter = BANK.chapters[0];
+const conceptById = {};
+chapter.concepts.forEach((c) => { conceptById[c.id] = c; });
+
+function goodAnswer(concept) {
+  return 'Well, ' + concept.ideas.join(', ') + ' all come into it, and that is how I would explain the process.';
+}
+
+/* ---------- the question bank ---------- */
+
+check('bank has at least one chapter', BANK.chapters.length >= 1);
+check('every concept is complete', chapter.concepts.every((c) =>
+  c.id && c.concept && c.question && Array.isArray(c.ideas) && c.ideas.length >= 3 && Array.isArray(c.followups)));
+check('concept ids are unique', new Set(chapter.concepts.map((c) => c.id)).size === chapter.concepts.length);
+
+/* ---------- matching ---------- */
+
+eq('plurals count', NS.ideasPresent('food vacuoles do the work', ['vacuole']), ['vacuole']);
+eq('tenses count', NS.ideasPresent('it engulfed the food', ['engulf']), ['engulf']);
+eq('whole words only (stomach is not stomata)', NS.ideasPresent('the stomach is acidic', ['stomata']), []);
+eq('whole words only (acidic is not acid)', NS.ideasPresent('the stomach is acidic', ['acid']), []);
+eq('two ideas found', NS.ideasPresent('pseudopodia engulf the food', ['pseudopodia', 'engulf', 'vacuole']), ['pseudopodia', 'engulf']);
+
+/* ---------- the local examiner ---------- */
+
+function play(answers) {
+  const engine = new NS.LocalExaminer(chapter.id);
+  const scorecard = new NS.Scorecard(chapter.id);
+  const history = [];
+  const seen = [];
+  for (let i = 0; i < 60; i += 1) {
+    const turn = engine.nextTurn(history);
+    if (turn.done) break;
+    check('turn ' + i + ' names a concept', Boolean(turn.concept && turn.conceptId), JSON.stringify(turn).slice(0, 120));
+    seen.push(turn.question);
+    const answer = answers(turn, i);
+    scorecard.record(turn.conceptId, answer);
+    history.push({ question: turn.question, answer: answer });
+  }
+  return { history: history, seen: seen, scorecard: scorecard, summary: scorecard.summary() };
+}
+
+const bad = play(() => 'I do not know.');
+check('a session with no answers still ends', bad.history.length > 0);
+check('no question is asked twice', new Set(bad.seen).size === bad.seen.length, bad.seen.join(' | '));
+check('a session that knows nothing is all thin',
+  bad.summary.counts.thin === bad.summary.attempted && bad.summary.counts.solid === 0,
+  JSON.stringify(bad.summary.counts));
+
+const good = play((turn) => goodAnswer(conceptById[turn.conceptId]));
+check('a session with full answers reaches every concept',
+  good.summary.attempted === chapter.concepts.length, JSON.stringify(good.summary.counts));
+check('full first answers are solid', good.summary.counts.solid === chapter.concepts.length, JSON.stringify(good.summary.counts));
+check('a solid session has no weak concepts', good.summary.weak.length === 0);
+check('a solid session grips 100%', good.summary.grip === 100, String(good.summary.grip));
+
+/* ---------- the scorecard rules ---------- */
+
+const card = new NS.Scorecard(chapter.id);
+const first = chapter.concepts[0];
+
+eq('a concept starts unasked', card.find(first.id).status, 'unasked');
+
+card.record(first.id, 'It engulfs the food with pseudopodia into a food vacuole where intracellular digestion happens.');
+eq('a full first answer is solid', card.find(first.id).status, 'solid');
+eq('a solid bar is full', card.find(first.id).best, 1);
+
+const second = chapter.concepts[1];
+card.record(second.id, 'It just happens.');
+eq('a thin first answer is thin', card.find(second.id).status, 'thin');
+card.record(second.id, 'Gas comes through the stomata and then moves by diffusion between the cells.');
+eq('a rescued answer is partial, not solid', card.find(second.id).status, 'partial');
+check('a rescued bar is not full', card.find(second.id).best < 1, String(card.find(second.id).best));
+
+const third = chapter.concepts[2];
+card.record(third.id, 'amylase maltose acid pancreatic villi');
+eq('a four-word keyword soup is not solid', card.find(third.id).status, 'partial');
+check('the soup still fills the bar', card.find(third.id).best === 1, String(card.find(third.id).best));
+
+eq('an untouched concept stays unasked', card.find(chapter.concepts[5].id).status, 'unasked');
+
+const summary = card.summary();
+eq('counts add up to the concept list', summary.counts.solid + summary.counts.partial + summary.counts.thin + summary.counts.unasked, summary.total);
+eq('grip is solid plus half of partial over what was attempted', summary.grip, Math.round(((1 + 0.5 * 2) / 3) * 100));
+eq('weak list holds the partial and thin concepts in order', summary.weak, [second.concept, third.concept]);
+
+/* ---------- naming a concept from a model ---------- */
+
+eq('resolves a concept id', card.find('leaf-gas-exchange').id, 'leaf-gas-exchange');
+eq('resolves the exact name', card.find('Gas exchange in a leaf').id, 'leaf-gas-exchange');
+eq('resolves a model label in other words', card.find('gas exchange in leaves').id, 'leaf-gas-exchange');
+eq('ignores a label that is not a concept', card.find('photosynthesis pigments'), null);
+eq('ignores an empty label', card.find(''), null);
+
+/* ---------- a model turn scores through its label ---------- */
+
+const modelCard = new NS.Scorecard(chapter.id);
+modelCard.record('Gas exchange in a leaf', 'It comes in through the stomata and diffuses through the intercellular spaces.');
+eq('a model turn scores on the concept it names', modelCard.find('leaf-gas-exchange').status, 'solid');
+
+/* ---------- report ---------- */
+
+if (failures.length) {
+  console.error('FAIL ' + failures.length + ' of ' + (passed + failures.length));
+  failures.forEach((f) => console.error('  - ' + f));
+  process.exit(1);
+}
+console.log('ok ' + passed + ' checks');

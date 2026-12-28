@@ -9,6 +9,7 @@
   --accent: #4fd1c5;
   --accent-ink: #06221f;
   --warn: #f0b46b;
+  --bad: #ef7b7b;
 }
 
 * { box-sizing: border-box; }
@@ -233,4 +234,137 @@ button {
 
 @media (min-width: 640px) {
   .card { padding: 28px; }
+}
+
+/* ---------- the weakness panel ---------- */
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px 10px;
+  margin: 8px 0 20px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.panel-title {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.legend .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-left: 7px;
+}
+
+.dot.thin { background: var(--bad); }
+.dot.partial { background: var(--warn); }
+.dot.solid { background: var(--accent); }
+
+.concept {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.55fr) 86px;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.concept-name {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.concept-track {
+  height: 8px;
+  background: #1a2130;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.concept-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--muted);
+  transition: width 0.45s ease, background 0.3s ease;
+}
+
+.concept-state {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  letter-spacing: 0.02em;
+}
+
+.concept[data-state="thin"] .concept-fill { background: var(--bad); }
+.concept[data-state="thin"] .concept-state { color: var(--bad); }
+.concept[data-state="partial"] .concept-fill { background: var(--warn); }
+.concept[data-state="partial"] .concept-state { color: var(--warn); }
+.concept[data-state="solid"] .concept-fill { background: var(--accent); }
+.concept[data-state="solid"] .concept-state { color: var(--accent); }
+
+/* On a phone the name and the state share a line and the bar gets its own. */
+@media (max-width: 520px) {
+  .concept {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "name state"
+      "track track";
+    row-gap: 3px;
+  }
+  .concept-name { grid-area: name; }
+  .concept-state { grid-area: state; }
+  .concept-track { grid-area: track; }
+}
+
+/* ---------- optional key ---------- */
+
+.keybox {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #0f141d;
+}
+
+.keybox summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
+  padding: 10px 0;
+  list-style-position: inside;
+}
+
+.keybox[open] { padding-bottom: 12px; }
+
+.keybox label { margin-top: 4px; }
+
+.weak-line {
+  font-size: 15px;
+  margin: 14px 0 0;
 }

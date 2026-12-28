@@ -15,3 +15,6 @@ Thumbs.db
 
 # Dependencies, if any are ever added
 node_modules/
+
+# Test screenshots
+tests/shots/

@@ -22,15 +22,18 @@
       <label for="chapter">Chapter</label>
       <select id="chapter"></select>
 
-      <label for="key">Gemini API key <span class="hint">optional</span></label>
-      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key, or leave it empty">
-      <p class="fine">Leave it empty and the built-in examiner runs instead. A key stays in this tab for this session only: never saved, never committed, only sent to Google.</p>
-
       <label for="model">Model</label>
       <select id="model">
         <option value="gemini-flash-lite-latest">Flash Lite — default</option>
         <option value="gemini-flash-latest">Flash — slower, more careful</option>
       </select>
+
+      <details id="key-box" class="keybox">
+        <summary>Using your own Gemini key <span class="hint">optional</span></summary>
+        <label for="key">Gemini API key</label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key, or leave it empty">
+        <p class="fine">Leave it empty and the built-in examiner runs instead. A key stays in this tab for this session only: never saved, never committed, only sent to Google.</p>
+      </details>
 
       <button id="start-btn" class="primary">Start the viva</button>
     </section>
@@ -40,6 +43,18 @@
         <span id="counter" class="counter"></span>
         <button id="end-btn" class="ghost">End session</button>
       </div>
+
+      <section class="panel" aria-labelledby="panel-title">
+        <div class="panel-head">
+          <span id="panel-title" class="panel-title">Concept grip</span>
+          <span class="legend" aria-hidden="true">
+            <span class="dot thin"></span>Thin
+            <span class="dot partial"></span>Getting there
+            <span class="dot solid"></span>Solid
+          </span>
+        </div>
+        <div id="panel" class="panel-rows" role="list" aria-label="How well each concept is holding up"></div>
+      </section>
 
       <p id="question" class="question" aria-live="polite"></p>
 
@@ -55,8 +70,21 @@
 
     <section id="summary-screen" class="card" hidden>
       <h2>Session ended</h2>
-      <p class="summary-line"><strong id="summary-count">0</strong> questions, <strong id="summary-pushbacks">0</strong> follow-ups.</p>
-      <p class="fine">Scoring and the 30-day patch arrive in the next build.</p>
+      <p class="summary-line"><strong id="summary-count">0</strong> <span id="summary-count-word">questions</span>, <strong id="summary-pushbacks">0</strong> <span id="summary-pushback-word">follow-ups</span>.</p>
+      <p id="summary-grip" class="summary-line" hidden></p>
+
+      <div class="panel-head">
+        <span class="panel-title">Concept grip</span>
+        <span class="legend" aria-hidden="true">
+          <span class="dot thin"></span>Thin
+          <span class="dot partial"></span>Getting there
+          <span class="dot solid"></span>Solid
+        </span>
+      </div>
+      <div id="summary-panel" class="panel-rows" role="list" aria-label="How well each concept held up this session"></div>
+
+      <p id="summary-weak" class="weak-line" hidden></p>
+      <p class="fine">The study patch built from these bars comes next.</p>
       <button id="again-btn" class="primary">Start another</button>
     </section>
   </main>
@@ -65,6 +93,7 @@
 
   <script src="questions.js"></script>
   <script src="examiner.js"></script>
+  <script src="scorecard.js"></script>
   <script src="gemini.js"></script>
   <script src="app.js"></script>
 </body>

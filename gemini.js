@@ -1,10 +1,16 @@
 /*
  * gemini.js - the model-backed examiner.
  *
- * One function: geminiTurn({ apiKey, chapterTitle, history }) -> Promise<{question, kind}>
+ * One function: geminiTurn({ apiKey, model, chapterTitle, concepts, history })
+ *   -> Promise<{ question, kind, concept }>
  * It sends the conversation so far and asks for the next question as JSON.
- * The key is typed into the app by whoever runs it, kept in memory only,
- * and never written to a file or a commit.
+ *
+ * Two ways in:
+ * - Through the shared proxy (the same service Paper Forge uses), which holds
+ *   the key. A student needs nothing. Off until the proxy's /api/viva route is
+ *   deployed: set VIVA_PROXY below and the key field goes away by itself.
+ * - With a key typed into the app. Kept in memory only, never written to a
+ *   file or a commit.
  */
 (function (root) {
   'use strict';
@@ -18,8 +24,13 @@
   var MODELS = [DEFAULT_MODEL, CAREFUL_MODEL];
   var ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
-  function systemPrompt(chapterTitle) {
-    return [
+  // Empty until /api/viva is live on the proxy. Nothing else has to change:
+  // the key field disappears from the start screen on its own. The window
+  // override exists so the tests can point the app at a stand-in proxy.
+  var VIVA_PROXY = (typeof root.RANKPULSE_VIVA_PROXY === 'string' ? root.RANKPULSE_VIVA_PROXY : '');
+
+  function systemPrompt(chapterTitle, concepts) {
+    var lines = [
       'You are RankPulse, an oral examiner for a school student.',
       'Chapter: ' + chapterTitle + '.',
       'Rules:',
@@ -28,10 +39,15 @@
       '3. If two answers in a row are strong, ask something harder. If the student misses, step down to an easier question on the same idea.',
       '4. Never repeat a question already asked in this conversation.',
       '5. Stay inside the chapter.',
-      '6. You are speaking, not writing. No lists, no markdown, no headings.',
-      'Reply with JSON only, in this shape: {"question": "...", "kind": "question" | "pushback"}',
-      'kind is "pushback" when you are probing the previous answer, "question" when you are starting a new idea.'
-    ].join('\n');
+      '6. You are speaking, not writing. No lists, no markdown, no headings.'
+    ];
+    if (concepts && concepts.length) {
+      lines.push('7. Every question must be about one of these chapter topics: ' + concepts.join('; ') + '.');
+      lines.push('8. In the "concept" field, name the topic the question is about, using the exact wording from rule 7.');
+    }
+    lines.push('Reply with JSON only, in this shape: {"question": "...", "kind": "question" | "pushback", "concept": "..."}');
+    lines.push('kind is "pushback" when you are probing the previous answer, "question" when you are starting a new idea.');
+    return lines.join('\n');
   }
 
   function transcript(history) {
@@ -51,20 +67,62 @@
     if (start === -1 || end === -1) throw new Error('no JSON in reply');
     var parsed = JSON.parse(cleaned.slice(start, end + 1));
     if (!parsed.question || typeof parsed.question !== 'string') throw new Error('no question in reply');
+    return normaliseTurn(parsed);
+  }
+
+  function normaliseTurn(parsed) {
+    if (!parsed || !parsed.question || typeof parsed.question !== 'string') {
+      throw new Error('no question in reply');
+    }
     return {
       question: parsed.question.trim(),
-      kind: parsed.kind === 'pushback' ? 'pushback' : 'question'
+      kind: parsed.kind === 'pushback' ? 'pushback' : 'question',
+      concept: typeof parsed.concept === 'string' ? parsed.concept.trim().slice(0, 80) : ''
     };
   }
 
+  /* The proxy answers {ok:true, data:{question, kind, concept}}. The status code
+     decides what happened, not the body: a 429 is a rate limit even when it
+     arrives as the host's own page. */
+  function askProxy(payload) {
+    return fetch(VIVA_PROXY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.text().then(function (raw) {
+        var j = null;
+        try { j = JSON.parse(raw); } catch (e) { j = null; }
+        if (!j) {
+          throw new Error(res.status === 429
+            ? 'The free service is busy right now.'
+            : 'The free service was cut off before it answered.');
+        }
+        if (res.status === 429) throw new Error(j.error || 'The free service is busy right now.');
+        if (!res.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + res.status));
+        return normaliseTurn(j.data);
+      });
+    });
+  }
+
   NS.geminiTurn = function (options) {
-    var apiKey = options.apiKey;
+    var apiKey = String(options.apiKey || '').trim();
     var history = options.history || [];
+    var concepts = options.concepts || [];
     var model = MODELS.indexOf(options.model) !== -1 ? options.model : DEFAULT_MODEL;
-    if (!apiKey) return Promise.reject(new Error('no key'));
+
+    if (!apiKey) {
+      if (!VIVA_PROXY) return Promise.reject(new Error('no key'));
+      return askProxy({
+        chapter: options.chapterTitle || 'Science',
+        concepts: concepts,
+        transcript: history,
+        model: model
+      });
+    }
 
     var body = {
-      systemInstruction: { parts: [{ text: systemPrompt(options.chapterTitle || 'Science') }] },
+      systemInstruction: { parts: [{ text: systemPrompt(options.chapterTitle || 'Science', concepts) }] },
       contents: [
         {
           role: 'user',
@@ -101,4 +159,6 @@
 
   NS.DEFAULT_MODEL = DEFAULT_MODEL;
   NS.CAREFUL_MODEL = CAREFUL_MODEL;
+  NS.hasProxy = function () { return Boolean(VIVA_PROXY); };
+  NS.vivaProxy = function () { return VIVA_PROXY; };
 })(typeof window !== 'undefined' ? window : globalThis);
