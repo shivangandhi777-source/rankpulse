@@ -1,0 +1,55 @@
+# Audit log
+
+Every feature is built, then audited, then fixed, then pushed. This is the running list: what the audit looked at, what it found, and what was done about it. Bad news is kept in, not tidied away.
+
+Test counts at the last full run: engine 91, browser 45, proxy 16 (plus 68 checks inside the proxy's own suite).
+
+## Weakness panel merge
+
+- Found: the merge conflict sat in `index.html`, where main had switched to `favicon.svg` and the branch still pointed at the old tile. Keeping the branch's line would have brought the old icon back.
+- Fixed: conflict resolved in main's favour for the icon; every other line came from the branch.
+- Checked: the deployed page served the merged app, and a session was played through on the live site.
+
+## Proxy wiring (no key field)
+
+- Found: with the model on, the app still showed the Gemini key box, and model labels came back from the service in a shape the UI did not recognise.
+- Fixed: `gemini.js` defaults `VIVA_PROXY` to the shared service; the key box is hidden; `NS.snapConcept` snaps a returned label onto the known list.
+- Checked: the field is gone from the page and the viva runs with no key in the browser.
+
+## Voice
+
+- Found (two): the "read aloud" switch was read once at start, so turning it off mid-session did not stop the reading; and pressing the microphone while a question was being read left the reader talking into the microphone.
+- Fixed: the switch is read per question; the microphone cancels any speech before it starts listening.
+- Not testable: real audio in and real audio out. There is no machine I can drive that has a working microphone and speakers. The wiring is tested with an injected stand-in (`window.RANKPULSE_VOICE`), which proves the app's side, not the browser's.
+
+## Score ring
+
+- Found: the ring and the grip line were computed in two places, so they could drift apart.
+- Fixed: both read `scorecard.summary().grip`. The browser test asserts the two numbers are equal on the summary screen.
+- Checked: the small ring appears in the viva and the large one on the summary.
+
+## Study patch
+
+- Found: a patch built from the whole chapter would hand a student the strongest concepts first, which is the opposite of the point.
+- Fixed: `patch.js` orders weakest-first and marks each day's task with a `solid` flag when the concept is already secure.
+- Checked live: switching the patch from 7 days to 3 days rebuilds the plan on the live site.
+
+## Topic snapping (the model naming the concept)
+
+- Found: the model could label an answer with a concept that was not on the chapter's list, which silently scored the answer against nothing.
+- Fixed: the proxy snaps the model's label onto the fixed list for that chapter, and falls back to the best-matching topic rather than inventing one.
+- Checked live: three separate calls all came back with a label from the list.
+
+## Quote guard (no quote, no mark)
+
+- Checked: every credited idea must carry a quote that appears character for character in the answer. The proxy checks it, then the app checks it again with the same normalisation (lowercase, punctuation to spaces, whitespace collapsed). A missing quote, a quote under three characters, or a quote that is not in the answer is dropped and the idea is not counted.
+- Checked: the truncation paths. Answers are cut at 1500 characters and ideas at 160; every idea in the chapter is a single keyword, well under that, so no idea can be dropped by a silent mismatch.
+- Checked live: a real answer came back with four ideas credited, each carrying a quote the student actually said.
+- Open finding, not fixed: when the model credits nothing usable, the concept shows a nearly empty bar and a status word with no explanation. The proxy reports how many credits it rejected; the app ignores that number, so "you said little that was right" and "the examiner could not quote you" look the same on screen.
+- Open finding, not fixed: the guard only pushes one way. It reliably stops inflation. Nothing stops deflation, where a careful model misses an idea the student clearly said and scores them below what the keyword matcher would have given.
+
+## Long labels in fixed-width controls
+
+- Found: the chapter dropdown cut "Class 10 Science" off at the right edge.
+- Fixed: the select reserves room for the arrow, ellipses long labels, shrinks its type under 520px, and the chapter carries a short label (`Life Processes · Class 10`) for the start screen.
+- Checked: the browser test now measures every select on the page with canvas `measureText` at three widths and fails if any label overruns its box.
