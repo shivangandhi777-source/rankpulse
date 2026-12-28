@@ -122,6 +122,41 @@
     });
   }
 
+  /* ---------- the score ring ---------- */
+
+  var RING_SIZES = { small: 50, large: 92 };
+
+  function buildRing(host, size) {
+    if (!host) return;
+    var radius = (size / 2) - 4;
+    var circumference = 2 * Math.PI * radius;
+    var centre = size / 2;
+    host.innerHTML =
+      '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+        '<circle class="ring-track" cx="' + centre + '" cy="' + centre + '" r="' + radius + '"></circle>' +
+        '<circle class="ring-fill" cx="' + centre + '" cy="' + centre + '" r="' + radius + '" ' +
+          'stroke-dasharray="' + circumference.toFixed(2) + '" stroke-dashoffset="' + circumference.toFixed(2) + '"></circle>' +
+      '</svg>' +
+      '<span class="ring-label"></span>';
+    host.dataset.circumference = String(circumference);
+  }
+
+  /* The ring shows the same number the summary prints, from the same scorecard:
+     solid counts whole, getting there counts half, over the concepts reached. */
+  function setRing(host, summary, spoken) {
+    if (!host) return;
+    var fill = host.querySelector('.ring-fill');
+    var label = host.querySelector('.ring-label');
+    var circumference = Number(host.dataset.circumference) || 0;
+    var attempted = summary && summary.attempted ? summary.attempted : 0;
+    var percent = attempted ? Math.max(0, Math.min(100, summary.grip)) : 0;
+
+    if (fill) fill.setAttribute('stroke-dashoffset', (circumference * (1 - percent / 100)).toFixed(2));
+    if (label) label.textContent = attempted ? percent + '%' : '—';
+    host.dataset.tone = !attempted ? 'none' : percent >= 67 ? 'good' : percent >= 34 ? 'mid' : 'low';
+    host.setAttribute('aria-label', spoken + ': ' + (attempted ? percent + ' per cent' : 'nothing answered yet'));
+  }
+
   /* ---------- the session ---------- */
 
   /* ---------- voice ---------- */
@@ -264,6 +299,8 @@
     state.pushbacks = 0;
     el.transcript.innerHTML = '';
     buildPanel(el.panel, state.scorecard);
+    buildRing(el.ringLive, RING_SIZES.small);
+    setRing(el.ringLive, state.scorecard.summary(), 'Session score so far');
     show('viva-screen');
     setStatus(state.useModel ? 'Using the model.' : 'Built-in examiner. No key needed.');
     nextTurn();
@@ -287,7 +324,10 @@
 
     if (state.scorecard) {
       var entry = state.scorecard.record(turn.conceptId || turn.concept, answer);
-      if (entry) updatePanel(el.panel, state.scorecard);
+      if (entry) {
+        updatePanel(el.panel, state.scorecard);
+        setRing(el.ringLive, state.scorecard.summary(), 'Session score so far');
+      }
     }
     nextTurn();
   }
@@ -322,6 +362,8 @@
     }
 
     if (summary) {
+      buildRing(el.ringSummary, RING_SIZES.large);
+      setRing(el.ringSummary, summary, 'Session score');
       buildPanel(el.summaryPanel, state.scorecard);
       if (!summary.attempted) {
         el.summaryWeak.textContent = 'You ended before answering anything, so there is nothing to score yet.';
@@ -362,6 +404,8 @@
       answer: $('answer'),
       send: $('send-btn'),
       mic: $('mic-btn'),
+      ringLive: $('ring-live'),
+      ringSummary: $('ring-summary'),
       speakToggle: $('speak-toggle'),
       end: $('end-btn'),
       transcript: $('transcript'),
@@ -398,6 +442,8 @@
       }
       state.speak = false;
     }
+
+    buildRing(el.ringLive, RING_SIZES.small);
 
     if (el.mic) el.mic.addEventListener('click', toggleMic);
     el.start.addEventListener('click', startSession);
