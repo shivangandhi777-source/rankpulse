@@ -7,8 +7,8 @@
  *
  * Two ways in:
  * - Through the shared proxy (the same service Paper Forge uses), which holds
- *   the key. A student needs nothing. Off until the proxy's /api/viva route is
- *   deployed: set VIVA_PROXY below and the key field goes away by itself.
+ *   the key. A student needs nothing. This is the default.
+ * - With a key typed into the app, if anyone ever brings one.
  * - With a key typed into the app. Kept in memory only, never written to a
  *   file or a commit.
  */
@@ -24,10 +24,14 @@
   var MODELS = [DEFAULT_MODEL, CAREFUL_MODEL];
   var ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
-  // Empty until /api/viva is live on the proxy. Nothing else has to change:
-  // the key field disappears from the start screen on its own. The window
-  // override exists so the tests can point the app at a stand-in proxy.
-  var VIVA_PROXY = (typeof root.RANKPULSE_VIVA_PROXY === 'string' ? root.RANKPULSE_VIVA_PROXY : '');
+  // The shared service, live since 28 Dec 2026: the same function Paper Forge
+  // uses, which holds one key so a student never needs one. With this set the
+  // key field disappears from the start screen on its own. The window override
+  // exists so a test can point the app at a stand-in proxy, or set it to '' to
+  // drive the built-in examiner with no network at all.
+  var VIVA_PROXY = (typeof root.RANKPULSE_VIVA_PROXY === 'string'
+    ? root.RANKPULSE_VIVA_PROXY
+    : 'https://paper-forge-proxy.vercel.app/api/viva');
 
   function systemPrompt(chapterTitle, concepts) {
     var lines = [
@@ -68,6 +72,31 @@
     var parsed = JSON.parse(cleaned.slice(start, end + 1));
     if (!parsed.question || typeof parsed.question !== 'string') throw new Error('no question in reply');
     return normaliseTurn(parsed);
+  }
+
+  /* A model names the topic in its own words: "gas exchange in leaves" for
+     "Gas exchange in a leaf". The scorecard matches loosely, but a label sharing
+     no words with any topic would score against nothing and the bar would stay
+     empty after a real answer, silently. So the reply is snapped to the chapter's
+     own wording before the page ever sees it. */
+  function snapConcept(label, concepts) {
+    var wanted = String(label || '').trim();
+    if (!wanted || !concepts || !concepts.length) return wanted;
+    var tokenise = NS.tokenise || function (text) {
+      return String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    };
+    var labelWords = tokenise(wanted);
+    if (!labelWords.length) return wanted;
+    var best = '';
+    var bestScore = 0;
+    concepts.forEach(function (concept) {
+      var words = tokenise(concept);
+      if (!words.length) return;
+      var hits = labelWords.filter(function (word) { return words.indexOf(word) !== -1; }).length;
+      var score = hits / labelWords.length;
+      if (score > bestScore) { bestScore = score; best = concept; }
+    });
+    return bestScore >= 0.5 ? best : wanted;
   }
 
   function normaliseTurn(parsed) {
@@ -111,6 +140,12 @@
     var concepts = options.concepts || [];
     var model = MODELS.indexOf(options.model) !== -1 ? options.model : DEFAULT_MODEL;
 
+    /* Whatever names the topic, it leaves here as one of the chapter's own. */
+    var snap = function (turn) {
+      if (turn) turn.concept = snapConcept(turn.concept, concepts);
+      return turn;
+    };
+
     if (!apiKey) {
       if (!VIVA_PROXY) return Promise.reject(new Error('no key'));
       return askProxy({
@@ -118,7 +153,7 @@
         concepts: concepts,
         transcript: history,
         model: model
-      });
+      }).then(snap);
     }
 
     var body = {
@@ -154,11 +189,13 @@
           candidate.content.parts &&
           candidate.content.parts.map(function (p) { return p.text || ''; }).join('');
         return parseReply(text);
-      });
+      })
+      .then(snap);
   };
 
   NS.DEFAULT_MODEL = DEFAULT_MODEL;
   NS.CAREFUL_MODEL = CAREFUL_MODEL;
+  NS.snapConcept = snapConcept;
   NS.hasProxy = function () { return Boolean(VIVA_PROXY); };
   NS.vivaProxy = function () { return VIVA_PROXY; };
 })(typeof window !== 'undefined' ? window : globalThis);
