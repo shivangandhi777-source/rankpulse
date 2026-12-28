@@ -138,6 +138,8 @@ select,
 input,
 textarea {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -153,6 +155,16 @@ textarea:focus {
   outline: 2px solid var(--pulse);
   outline-offset: 1px;
   border-color: var(--pulse);
+}
+
+/* A long chapter name must not be cut off at the right edge by the arrow. */
+select {
+  padding-right: 34px;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 520px) {
+  select { font-size: 15px; }
 }
 
 textarea {
@@ -399,6 +411,24 @@ button {
 .concept[data-state="partial"] .concept-state { color: var(--mid-ink); }
 .concept[data-state="solid"] .concept-fill { background: var(--solid); }
 .concept[data-state="solid"] .concept-state { color: var(--solid-ink); }
+
+/* The student's own words, under the concept they carried. */
+.concept-evidence {
+  grid-column: 1 / -1;
+  margin: 2px 0 4px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.concept-evidence q {
+  color: var(--ink);
+  font-style: italic;
+  quotes: "\201C" "\201D";
+}
+
+.concept-evidence q::after { content: "\201D"; }
+.concept-evidence q::before { content: "\201C"; }
 
 /* On a phone the name and the state share a line and the bar gets its own. */
 @media (max-width: 520px) {
