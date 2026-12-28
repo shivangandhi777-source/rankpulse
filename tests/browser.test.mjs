@@ -357,6 +357,20 @@ try {
   check('a browser without a microphone gets no microphone button', noVoice.micHidden, JSON.stringify(noVoice));
   check('and the read-aloud switch is off and disabled', noVoice.toggleOff, JSON.stringify(noVoice));
 
+  /* nothing long is cut off inside a fixed-width control */
+  const clipped = await evaluate(`(() => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    return Array.from(document.querySelectorAll('select')).map((sel) => {
+      const style = getComputedStyle(sel);
+      ctx.font = style.font;
+      const text = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+      const room = sel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return { text, room: Math.round(room), needs: Math.ceil(ctx.measureText(text).width), clipped: ctx.measureText(text).width > room };
+    });
+  })()`);
+  check('no select clips its longest visible label', clipped.every((s) => !s.clipped), JSON.stringify(clipped));
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   if (failures.length) {
