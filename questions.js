@@ -12,6 +12,7 @@
   var LIFE_PROCESSES = {
     id: 'life-processes',
     title: 'Life Processes (Class 10 Science)',
+    short: 'Life Processes · Class 10',   // what the start screen fits
     concepts: [
       {
         id: 'amoeba-nutrition',
