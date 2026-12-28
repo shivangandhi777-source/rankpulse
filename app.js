@@ -13,7 +13,8 @@
     chapterId: null,
     apiKey: '',
     model: '',
-    useModel: false,
+    useModel: false,      // is the model writing the questions
+    markWithModel: false, // is the model marking the answers (separate on purpose)
     engine: null,
     scorecard: null,
     history: [],
@@ -320,6 +321,9 @@
       })
         .then(function (turn) { finish(turn); })
         .catch(function (err) {
+          /* Only the questions fall back. Marking is a different route to the
+             same service and keeps going, so one slow question does not cost
+             the student the quotes behind their marks. */
           state.useModel = false;
           var turn = state.engine.nextTurn(state.history);
           finish(turn, 'Model unavailable (' + err.message + '). Continuing with the built-in examiner.');
@@ -339,6 +343,7 @@
     state.apiKey = el.key.value.trim();
     state.model = el.model.value;
     state.useModel = Boolean(state.apiKey) || NS.hasProxy();
+    state.markWithModel = state.useModel;
     state.engine = new NS.LocalExaminer(state.chapterId);
     state.scorecard = new NS.Scorecard(state.chapterId);
     state.history = [];
@@ -371,7 +376,7 @@
       if (scored) refreshScores();
     };
 
-    if (!state.useModel || !NS.geminiMark) return keyword();
+    if (!state.markWithModel || !NS.geminiMark) return keyword();
 
     var asked = NS.geminiMark({
       chapterTitle: NS.findChapter(state.chapterId).title,
