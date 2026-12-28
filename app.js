@@ -307,6 +307,48 @@
     nextTurn();
   }
 
+  /* How this answer is scored. With the model on, the model marks it against the
+     concept's ideas and must quote the student's own words for every idea it
+     credits; the app checks the quotes and does the arithmetic. Anything that
+     goes wrong - a busy service, a reply with no usable quote - falls back to the
+     keyword score, which needs nothing and never invents anything. */
+  function scoreAnswer(turn, answer, session) {
+    if (!state.scorecard) return;
+    var key = turn.conceptId || turn.concept;
+    var entry = state.scorecard.find(key);
+    if (!entry) return;
+
+    var keyword = function () {
+      if (session !== state.session) return;
+      var scored = state.scorecard.record(key, answer);
+      if (scored) refreshScores();
+    };
+
+    if (!state.useModel || !NS.geminiMark) return keyword();
+
+    var asked = NS.geminiMark({
+      chapterTitle: NS.findChapter(state.chapterId).title,
+      concept: entry.concept,
+      ideas: entry.ideas,
+      answer: answer,
+      model: state.model
+    });
+
+    asked.then(function (mark) {
+      if (session !== state.session) return;
+      var scored = state.scorecard.applyMark(key, answer, mark.credited);
+      if (!scored) return keyword();
+      refreshScores();
+    }).catch(function () {
+      keyword();
+    });
+  }
+
+  function refreshScores() {
+    updatePanel(el.panel, state.scorecard);
+    setRing(el.ringLive, state.scorecard.summary(), 'Session score so far');
+  }
+
   function submitAnswer() {
     if (state.busy) return;
     var answer = el.answer.value.trim();
@@ -315,6 +357,7 @@
       return;
     }
     var turn = state.turn || {};
+    var session = state.session;
     state.history.push({ question: el.question.textContent, answer: answer });
 
     /* Counted here, when the answer is given, not when the question went up: a
@@ -323,13 +366,7 @@
     state.questions += 1;
     if (turn.kind === 'pushback') state.pushbacks += 1;
 
-    if (state.scorecard) {
-      var entry = state.scorecard.record(turn.conceptId || turn.concept, answer);
-      if (entry) {
-        updatePanel(el.panel, state.scorecard);
-        setRing(el.ringLive, state.scorecard.summary(), 'Session score so far');
-      }
-    }
+    scoreAnswer(turn, answer, session);
     nextTurn();
   }
 
