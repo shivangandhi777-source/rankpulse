@@ -166,13 +166,17 @@
           throw new Error((parsed && parsed.error) || ('HTTP ' + res.status));
         }
         var credited = (parsed.data && parsed.data.credited) || [];
+        var rejected = Number((parsed.data && parsed.data.rejected) || 0) || 0;
         /* Second check, here in the page: the quote has to be in the answer the
            student gave, whatever the service says. */
         var verified = credited.filter(function (credit) {
           return credit && typeof credit.quote === 'string' && quoteInAnswer(credit.quote, answer);
         });
-        if (!verified.length && credited.length) throw new Error('no quote survived the check');
-        return { credited: verified, dropped: credited.length - verified.length };
+        var dropped = credited.length - verified.length;
+        /* Nothing survives: hand back an empty mark with the reason, so the
+           panel can say the examiner could not quote the answer rather than
+           showing a bare zero. */
+        return { credited: verified, dropped: dropped, rejected: rejected + dropped };
       });
     });
   };
