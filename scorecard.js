@@ -41,7 +41,8 @@
         firstWords: 0,
         best: null,         // coverage of the best answer on this concept
         bestWords: 0,
-        status: 'unasked'
+        status: 'unasked',
+        evidence: []        // the student's own words behind the best mark
       };
     });
   }
@@ -81,14 +82,7 @@
     return bestScore >= 0.6 ? best : null;
   };
 
-  Scorecard.prototype.record = function (conceptKey, answer) {
-    var entry = this.find(conceptKey);
-    if (!entry) return null;
-
-    var said = NS.ideasPresent(answer, entry.ideas);
-    var coverage = entry.ideas.length ? said.length / entry.ideas.length : 0;
-    var spoken = wordCount(answer);
-
+  function bookkeep(entry, coverage, spoken) {
     entry.attempts += 1;
     if (entry.first === null) {
       entry.first = coverage;
@@ -99,8 +93,55 @@
       entry.bestWords = spoken;
     }
     entry.status = statusOf(entry);
+  }
+
+  /* Whole-word matching on the flattened text: a quote survives a capital letter,
+     a comma or a line break, and nothing else. */
+  function flatten(text) {
+    return String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function quoteInAnswer(quote, answer) {
+    var q = flatten(quote);
+    if (q.length < 3) return false;
+    return flatten(answer).indexOf(q) !== -1;
+  }
+
+  /* The keyword score: what the answer says, matched against the ideas the
+     chapter says a full answer carries. No key, no model, never wrong about
+     what the student actually said. */
+  Scorecard.prototype.record = function (conceptKey, answer) {
+    var entry = this.find(conceptKey);
+    if (!entry) return null;
+
+    var said = NS.ideasPresent(answer, entry.ideas);
+    var coverage = entry.ideas.length ? said.length / entry.ideas.length : 0;
+    bookkeep(entry, coverage, wordCount(answer));
     return entry;
   };
+
+  /* The model's mark, after every quote has been checked against the answer.
+     A credit without a quote the student really said is dropped here, not
+     trusted: the model cannot award an idea the answer does not contain. */
+  Scorecard.prototype.applyMark = function (conceptKey, answer, credited) {
+    var entry = this.find(conceptKey);
+    if (!entry) return null;
+
+    var kept = (credited || []).filter(function (credit) {
+      return credit && entry.ideas.indexOf(credit.idea) !== -1 && quoteInAnswer(credit.quote, answer);
+    });
+    var coverage = entry.ideas.length ? kept.length / entry.ideas.length : 0;
+
+    if (entry.best === null || coverage >= entry.best) {
+      entry.evidence = kept.map(function (credit) {
+        return { idea: credit.idea, quote: String(credit.quote).trim() };
+      });
+    }
+    bookkeep(entry, coverage, wordCount(answer));
+    return entry;
+  };
+
+  Scorecard.prototype.quoteInAnswer = quoteInAnswer;
 
   Scorecard.prototype.summary = function () {
     var counts = { solid: 0, partial: 0, thin: 0, unasked: 0 };
