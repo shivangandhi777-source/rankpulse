@@ -342,6 +342,60 @@ button {
   .concept-track { grid-area: track; }
 }
 
+/* ---------- voice ---------- */
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 18px 0 0;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mic::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.mic.listening {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.mic.listening::before {
+  background: var(--bad);
+  opacity: 1;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic.listening::before { animation: none; }
+}
+
 /* ---------- optional key ---------- */
 
 .keybox {
