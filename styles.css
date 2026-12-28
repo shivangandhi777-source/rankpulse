@@ -307,7 +307,9 @@ button {
 
 .foot {
   text-align: center;
-  color: var(--ink-faint);
+  /* Its own grey: the faint ink measures 2.97:1 on the paper colour, under the
+     4.5:1 AA wants at this size. This one measures 4.6:1. */
+  color: #6b7078;
   font-size: 11.5px;
   padding: 0 20px 32px;
   letter-spacing: 0.02em;
