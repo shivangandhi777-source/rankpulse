@@ -234,6 +234,18 @@ try {
   check('the summary repeats one bar per concept', summary.rows.length === 6, String(summary.rows.length));
   check('the summary names what to revise', !summary.weakHidden && summary.weak.length > 10, summary.weak);
   check('the summary bars carry widths', summary.widths.some((w) => parseInt(w, 10) > 0), summary.widths.join(','));
+  const rings = await evaluate(`(() => ({
+    live: (document.querySelector('#ring-live .ring-label') || {}).textContent,
+    liveOffset: document.querySelector('#ring-live .ring-fill').getAttribute('stroke-dashoffset'),
+    liveCirc: Number(document.getElementById('ring-live').dataset.circumference),
+    summary: (document.querySelector('#ring-summary .ring-label') || {}).textContent,
+    grip: document.getElementById('summary-grip').textContent
+  }))()`);
+  const gripNumber = (rings.grip.match(/(\d+)% of/) || [])[1];
+  check('the ring has filled as the answers landed', rings.liveOffset !== null && Number(rings.liveOffset) < rings.liveCirc, JSON.stringify(rings).slice(0, 160));
+  check('the ring carries the same number as the summary line', rings.summary === gripNumber + '%', rings.summary + ' vs ' + gripNumber);
+  check('the small ring agrees with it', rings.live === rings.summary, rings.live + ' vs ' + rings.summary);
+
   await shot('05-summary-390');
 
   /* a thin run, to prove red shows up and the state is not colour-only */
