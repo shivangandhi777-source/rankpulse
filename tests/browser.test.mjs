@@ -164,6 +164,8 @@ try {
   check('start screen is showing', start.visible);
   check('the chapter list is filled', start.chapters >= 1, String(start.chapters));
   check('the key field starts collapsed', start.keyClosed);
+  const keyReachable = await evaluate('(() => { const b = document.getElementById("key-box"); return !!b && !b.hidden && !!b.querySelector("summary"); })()');
+  check('the own-key box is on the start screen, not hidden', keyReachable);
   check('no key is typed in', start.keyValue === '');
   await shot('01-start-390');
 
@@ -349,6 +351,23 @@ try {
   const saidAfter = await evaluate('window.RANKPULSE_VOICE.said.length');
   check('with the switch off the next question is silent', saidAfter === saidBeforeToggle, saidAfter + ' vs ' + saidBeforeToggle);
 
+  const headerLines = await evaluate(`(() => {
+    const lines = (el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
+    };
+    return {
+      counter: lines(document.getElementById('counter')),
+      counterText: document.getElementById('counter').textContent,
+      end: lines(document.getElementById('end-btn')),
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
+    };
+  })()`);
+  check('the question counter stays on one line at phone width', headerLines.counter === 1, JSON.stringify(headerLines));
+  check('the end button stays on one line at phone width', headerLines.end === 1, JSON.stringify(headerLines));
+  check('and the header does not push the page sideways', headerLines.overflow === false, JSON.stringify(headerLines));
+
   /* a browser with no speech at all */
   await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.RANKPULSE_VOICE = { canSpeak: false, canListen: false, speak: function () { return Promise.resolve(false); }, listen: function () { return null; }, stop: function () {} };' });
   await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
@@ -391,6 +410,8 @@ try {
   ` });
   await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
   await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load with a stubbed service');
+  const keyWithService = await evaluate('(() => { const b = document.getElementById("key-box"); return !!b && !b.hidden; })()');
+  check('with the shared service on, the own-key box is still there to fall back to', keyWithService);
   await evaluate('document.getElementById("start-btn").click()');
   await until('document.getElementById("question").textContent.length > 10', 'first question from the stub');
   await evaluate('document.getElementById("answer").value = "It pushes out pseudopodia, and the food ends up in a food vacuole where it is digested."');
