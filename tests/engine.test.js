@@ -13,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js'].forEach((file) => {
+['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js', 'patch.js'].forEach((file) => {
   vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file });
 });
 
@@ -145,6 +145,34 @@ eq('an empty label stays empty', NS.snapConcept('', TOPICS), '');
 eq('no topics, no snapping', NS.snapConcept('anything at all', []), 'anything at all');
 check('a snapped label always scores on its topic',
   new NS.Scorecard(chapter.id).record(NS.snapConcept('gas exchange in leaves', TOPICS), 'It comes in through the stomata and diffuses through the intercellular spaces.') !== null);
+
+/* ---------- the study patch ---------- */
+
+const patchCard = new NS.Scorecard(chapter.id);
+patchCard.record(chapter.concepts[1].id, 'It just happens.');
+patchCard.record(chapter.concepts[2].id, 'amylase maltose acid pancreatic villi');
+patchCard.record(chapter.concepts[0].id, goodAnswer(chapter.concepts[0]));
+
+const patchSummary = patchCard.summary();
+const week = NS.Patch.build(patchCard, 7);
+eq('a week has seven days', week.plan.length, 7);
+eq('the patch opens on the weakest concept', week.plan[0].concept, chapter.concepts[1].concept);
+check('every day names a concept from the chapter',
+  week.plan.every((day) => chapter.concepts.some((c) => c.concept === day.concept)), JSON.stringify(week.plan.map((d) => d.concept)));
+check('a day never repeats the day before it', week.plan.every((day, i) => i === 0 || day.concept !== week.plan[i - 1].concept));
+check('the task text carries the concept name', week.plan.every((day) => day.task.indexOf(day.concept) !== -1));
+eq('only the weak concepts get days', Object.keys(week.plan.reduce((a, d) => { a[d.concept] = 1; return a; }, {})).sort(),
+  [chapter.concepts[1].concept, chapter.concepts[2].concept].sort());
+
+const month = NS.Patch.build(patchCard, 30);
+eq('a month has thirty days', month.plan.length, 30);
+check('a month uses every task type',
+  new Set(month.plan.map((d) => d.kind)).size === NS.Patch.TASKS.length, String(new Set(month.plan.map((d) => d.kind)).size));
+eq('a one-day patch is one day on the weakest concept', NS.Patch.build(patchCard, 1).plan.length, 1);
+eq('an odd length falls back to a week', NS.Patch.build(patchCard, 5).plan.length, 7);
+check('a session with nothing weak has no patch', NS.Patch.build({ entries: [] }, 7).empty);
+check('a session that came out all solid says so', /came out solid/.test(NS.Patch.summaryLine(NS.Patch.build({ entries: [] }, 7))));
+check('the summary line says how many days and concepts', /7 days on 2 concepts/.test(NS.Patch.summaryLine(week)), NS.Patch.summaryLine(week));
 
 /* ---------- the shared service is wired in by default ---------- */
 
