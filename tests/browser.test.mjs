@@ -371,6 +371,46 @@ try {
   })()`);
   check('no select clips its longest visible label', clipped.every((s) => !s.clipped), JSON.stringify(clipped));
 
+  /* the model's mark comes back with nothing it can quote: the panel has to say
+     so, and the turn still has to score, from the keywords. The service is
+     stubbed here so the check is about the app, not the network. */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.RANKPULSE_VIVA_PROXY = 'https://stub.invalid/api/viva';
+    window.__markCalls = 0;
+    window.fetch = function (url) {
+      var u = String(url);
+      var reply = function (body) {
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      };
+      if (u.indexOf('viva-mark') !== -1) {
+        window.__markCalls += 1;
+        return reply({ ok: true, data: { credited: [], rejected: 2 } });
+      }
+      return reply({ ok: true, data: { question: 'What does an Amoeba push out to take in food?', kind: 'question', concept: 'Nutrition in Amoeba' } });
+    };
+  ` });
+  await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
+  await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load with a stubbed service');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'first question from the stub');
+  await evaluate('document.getElementById("answer").value = "It pushes out pseudopodia, and the food ends up in a food vacuole where it is digested."');
+  await evaluate('document.getElementById("send-btn").click()');
+  await until('window.__markCalls > 0', 'the mark call');
+  const unquoted = await evaluate(`(() => {
+    const row = document.querySelector('[data-concept-id="amoeba-nutrition"]');
+    const ev = row ? row.querySelector('.concept-evidence') : null;
+    return {
+      text: ev ? ev.textContent : '',
+      hidden: ev ? ev.hidden : true,
+      state: row ? row.dataset.state : '',
+      fill: row && row.querySelector('.concept-fill') ? row.querySelector('.concept-fill').style.width : ''
+    };
+  })()`);
+  check('the panel says the examiner could not quote the answer', /could not quote anything from this answer/.test(unquoted.text), JSON.stringify(unquoted));
+  check('and the line is shown, not hidden', unquoted.hidden === false, JSON.stringify(unquoted));
+  check('the turn still scored, from the keywords', unquoted.state !== 'unasked' && unquoted.fill !== '' && unquoted.fill !== '0%', JSON.stringify(unquoted));
+  await shot('07-unquoted-note');
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   if (failures.length) {
