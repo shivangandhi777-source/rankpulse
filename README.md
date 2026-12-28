@@ -64,10 +64,13 @@ Nothing to set up: the questions come from a small shared service that holds one
 
 ## What does not work yet
 
-- The study patch built from the panel.
 - The glowing orb while listening.
 - One chapter only.
 - Nothing, for the typed viva: it is live end to end.
+
+## Audits
+
+Every feature is audited after it is built, and the findings are kept, including the ones still open. See [AUDITS.md](AUDITS.md).
 
 ## Tests
 
