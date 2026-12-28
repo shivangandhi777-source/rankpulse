@@ -342,6 +342,77 @@ button {
   .concept-track { grid-area: track; }
 }
 
+/* ---------- the score ring ---------- */
+
+.viva-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.ring-track {
+  fill: none;
+  stroke: #1a2130;
+  stroke-width: 6;
+}
+
+.ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease, stroke 0.3s ease;
+}
+
+.ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.ring-sm .ring-label { font-size: 10px; letter-spacing: -0.04em; color: var(--muted); }
+.ring-lg .ring-label { font-size: 26px; font-weight: 600; }
+
+.ring[data-tone="good"] .ring-fill { stroke: var(--accent); }
+.ring[data-tone="mid"] .ring-fill { stroke: var(--warn); }
+.ring[data-tone="low"] .ring-fill { stroke: var(--bad); }
+
+.ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0 2px;
+}
+
+.ring-caption {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-fill { transition: none; }
+}
+
 /* ---------- voice ---------- */
 
 .toggle {
