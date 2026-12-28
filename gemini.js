@@ -134,6 +134,59 @@
     });
   }
 
+  /* The marking route, next to the viva route on the same service. */
+  function markUrl() {
+    return VIVA_PROXY.replace(/\/api\/viva$/, '/api/viva-mark');
+  }
+
+  /* Ask the model which of a concept's ideas the answer actually carries. It has
+     to quote the student's words for every idea it credits, and those quotes are
+     checked here before anything is scored. Rejects on any failure, so the caller
+     can fall back to the keyword score rather than to nothing. */
+  NS.geminiMark = function (options) {
+    var answer = String((options && options.answer) || '').trim();
+    var ideas = (options && options.ideas) || [];
+    if (!VIVA_PROXY || !answer || !ideas.length) return Promise.reject(new Error('no mark'));
+
+    return fetch(markUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        chapter: (options && options.chapterTitle) || 'Science',
+        concept: String((options && options.concept) || '').slice(0, 90),
+        ideas: ideas,
+        answer: answer,
+        model: MODELS.indexOf(options && options.model) !== -1 ? options.model : DEFAULT_MODEL
+      })
+    }).then(function (res) {
+      return res.text().then(function (raw) {
+        var parsed = null;
+        try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+        if (!res.ok || !parsed || parsed.ok !== true) {
+          throw new Error((parsed && parsed.error) || ('HTTP ' + res.status));
+        }
+        var credited = (parsed.data && parsed.data.credited) || [];
+        /* Second check, here in the page: the quote has to be in the answer the
+           student gave, whatever the service says. */
+        var verified = credited.filter(function (credit) {
+          return credit && typeof credit.quote === 'string' && quoteInAnswer(credit.quote, answer);
+        });
+        if (!verified.length && credited.length) throw new Error('no quote survived the check');
+        return { credited: verified, dropped: credited.length - verified.length };
+      });
+    });
+  };
+
+  function flatten(text) {
+    return String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function quoteInAnswer(quote, answer) {
+    var q = flatten(quote);
+    if (q.length < 3) return false;
+    return flatten(answer).indexOf(q) !== -1;
+  }
+
   NS.geminiTurn = function (options) {
     var apiKey = String(options.apiKey || '').trim();
     var history = options.history || [];
