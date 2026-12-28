@@ -432,6 +432,17 @@ button {
 
 /* On a phone the name and the state share a line and the bar gets its own. */
 @media (max-width: 520px) {
+  /* The counter and the end button each stay on one line: at 390px they were
+     wrapping onto two, which reads cramped next to the ring. */
+  .viva-head { gap: 8px; }
+  .counter {
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .viva-right { gap: 8px; flex: 0 0 auto; }
+  #end-btn { white-space: nowrap; padding: 7px 10px; font-size: 12.5px; }
+
   .concept {
     grid-template-columns: 1fr auto;
     grid-template-areas:
