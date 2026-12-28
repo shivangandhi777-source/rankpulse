@@ -165,9 +165,31 @@ eq('the evidence is the students own words', marked.evidence[0].quote, 'pushes o
 check('the mark scores against the ideas, not the words', marked.best > 0 && marked.best < 1, String(marked.best));
 
 const fabricated = new NS.Scorecard(chapter.id);
-const noQuotes = fabricated.applyMark(markConcept.id, markAnswer, [{ idea: ideaA, quote: 'nothing like this was said' }]);
-eq('a mark with no usable quote scores nothing', noQuotes.best, 0);
-eq('and the concept is thin, not unasked', noQuotes.status, 'thin');
+const noQuotes = fabricated.applyMark(markConcept.id, markAnswer, [{ idea: ideaA, quote: 'nothing like this was said' }], { rejected: 1 });
+eq('a mark with no usable quote adds no score of its own', noQuotes.best, null);
+eq('and it says the examiner could not quote the answer', noQuotes.note, 'unquoted');
+
+const floored = new NS.Scorecard(chapter.id);
+floored.applyMarkOrFloor(markConcept.id, markAnswer, [{ idea: ideaA, quote: 'nothing like this was said' }], { rejected: 1 });
+check('a total zero from the model still scores the turn, from the keywords',
+  floored.find(markConcept.id).best > 0, String(floored.find(markConcept.id).best));
+eq('and the note stays, so the panel can explain the score', floored.find(markConcept.id).note, 'unquoted');
+floored.applyMarkOrFloor(markConcept.id, markAnswer, [{ idea: ideaA, quote: 'pushes out pseudopodia' }], { rejected: 0 });
+eq('a later real mark clears the note', floored.find(markConcept.id).note, '');
+
+const silent = new NS.Scorecard(chapter.id);
+silent.applyMarkOrFloor(markConcept.id, markAnswer, [], { rejected: 0 });
+eq('a model that credits nothing at all is recorded as having found nothing to quote', silent.find(markConcept.id).note, 'unread');
+check('and that turn scores from the keywords too', silent.find(markConcept.id).best > 0, String(silent.find(markConcept.id).best));
+
+const partialCard = new NS.Scorecard(chapter.id);
+const partial = partialCard.applyMarkOrFloor(markConcept.id, markAnswer, [{ idea: ideaA, quote: 'pushes out pseudopodia' }], { rejected: 0 });
+const keywordsOnly = new NS.Scorecard(chapter.id);
+keywordsOnly.record(markConcept.id, markAnswer);
+check('a partial mark is not topped up from the keywords, even when they would score higher',
+  partial.best < keywordsOnly.find(markConcept.id).best,
+  partial.best + ' vs ' + keywordsOnly.find(markConcept.id).best);
+eq('a kept mark leaves no note', partial.note, '');
 
 const cased = new NS.Scorecard(chapter.id);
 const tolerated = cased.applyMark(markConcept.id, 'It PUSHES OUT PSEUDOPODIA, then engulfs the food.', [
