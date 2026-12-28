@@ -140,6 +140,17 @@ try {
      the same behaviour whatever the service is doing. */
   await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.RANKPULSE_VIVA_PROXY = "";' });
 
+  /* A stand-in for the browser's speech APIs: no audio, no microphone, but the
+     same calls the app makes, so the wiring is what gets tested. */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.RANKPULSE_VOICE = {
+      canSpeak: true, canListen: true, said: [], listened: 0, stopped: 0, handlers: null,
+      speak: function (text) { window.RANKPULSE_VOICE.said.push(text); return Promise.resolve(true); },
+      listen: function (h) { window.RANKPULSE_VOICE.handlers = h; window.RANKPULSE_VOICE.listened += 1; return {}; },
+      stop: function () { window.RANKPULSE_VOICE.stopped += 1; }
+    };
+  ` });
+
   await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
   await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load');
 
@@ -287,6 +298,52 @@ try {
   }))()`);
   check('one answer, ended on the next question, counts one', oneAnswer.count === '1', JSON.stringify(oneAnswer));
   check('the question on screen was number two', /Question 2/.test(oneAnswer.counter), oneAnswer.counter);
+
+  /* ---------- voice ---------- */
+
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'back to start for voice');
+  const saidBefore = await evaluate('window.RANKPULSE_VOICE.said.length');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'voice question');
+  const spokenFirst = await evaluate('({ said: window.RANKPULSE_VOICE.said.slice(), q: document.getElementById("question").textContent })');
+  check('the question is read out loud',
+    spokenFirst.said.length === saidBefore + 1 && spokenFirst.said[spokenFirst.said.length - 1] === spokenFirst.q,
+    JSON.stringify({ before: saidBefore, count: spokenFirst.said.length }).slice(0, 120));
+
+  check('the microphone button is on the viva screen', await evaluate('!document.getElementById("mic-btn").hidden'));
+  await evaluate('document.getElementById("mic-btn").click()');
+  await sleep(120);
+  const listening = await evaluate('({ label: document.getElementById("mic-btn").textContent, on: document.getElementById("mic-btn").classList.contains("listening"), listened: window.RANKPULSE_VOICE.listened, hasHandlers: !!window.RANKPULSE_VOICE.handlers })');
+  check('pressing it starts listening and says so', listening.on && /Listening/.test(listening.label) && listening.listened === 1, JSON.stringify(listening));
+  check('the app handed the listener its callbacks', listening.hasHandlers, JSON.stringify(listening));
+
+  /* what the browser does when the student stops talking */
+  await evaluate(`window.RANKPULSE_VOICE.handlers.interim('It pushes out pseudopodia')`);
+  check('a half-heard answer fills the box', await evaluate('document.getElementById("answer").value').then((v) => v === 'It pushes out pseudopodia'));
+  await evaluate(`window.RANKPULSE_VOICE.handlers.final('It pushes out pseudopodia to engulf the food into a food vacuole where enzymes digest it inside the cell.')`);
+  await until('document.getElementById("counter").textContent === "Question 2 · follow-up"', 'a spoken answer is submitted');
+  const afterSpeech = await evaluate('({ counter: document.getElementById("counter").textContent, mic: document.getElementById("mic-btn").textContent, on: document.getElementById("mic-btn").classList.contains("listening"), transcript: document.getElementById("transcript").textContent })');
+  check('a spoken answer is sent as an answer', /Question 2/.test(afterSpeech.counter), JSON.stringify(afterSpeech).slice(0, 160));
+  check('the microphone goes back to rest', !afterSpeech.on && afterSpeech.mic === 'Answer out loud', JSON.stringify(afterSpeech).slice(0, 160));
+  check('the spoken words reach the transcript', afterSpeech.transcript.indexOf('food vacuole') !== -1, afterSpeech.transcript.slice(-120));
+
+  /* the switch turns the reading out loud off */
+  const saidBeforeToggle = await evaluate('window.RANKPULSE_VOICE.said.length');
+  await evaluate('document.getElementById("speak-toggle").checked = false; document.getElementById("speak-toggle").dispatchEvent(new Event("change"))');
+  await evaluate('document.getElementById("answer").value = "Something typed instead."');
+  await evaluate('document.getElementById("send-btn").click()');
+  await until('document.getElementById("counter").textContent === "Question 3 · follow-up"', 'third question after the toggle');
+  const saidAfter = await evaluate('window.RANKPULSE_VOICE.said.length');
+  check('with the switch off the next question is silent', saidAfter === saidBeforeToggle, saidAfter + ' vs ' + saidBeforeToggle);
+
+  /* a browser with no speech at all */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.RANKPULSE_VOICE = { canSpeak: false, canListen: false, speak: function () { return Promise.resolve(false); }, listen: function () { return null; }, stop: function () {} };' });
+  await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
+  await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load without speech');
+  const noVoice = await evaluate('({ micHidden: document.getElementById("mic-btn").hidden, toggleOff: document.getElementById("speak-toggle").checked === false && document.getElementById("speak-toggle").disabled })');
+  check('a browser without a microphone gets no microphone button', noVoice.micHidden, JSON.stringify(noVoice));
+  check('and the read-aloud switch is off and disabled', noVoice.toggleOff, JSON.stringify(noVoice));
 
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
