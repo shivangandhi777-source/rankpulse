@@ -61,3 +61,10 @@ Test counts at the last full run: engine 91, browser 45, proxy 16 (plus 68 check
 - Found: the own-key box was hidden whenever the shared service was present, so a judge whose service call failed had no fallback on the page.
 - Fixed: the box is back on the start screen, collapsed, labelled optional, and its fine print now says the shared service runs the viva and a key is only needed if that service is down. Tests cover it both with the service off and with it on.
 - Also found: the old stylesheet hard-coded a near-black background on that box, which would have been a dark block on the light theme. The theme's stylesheet already uses the paper colour, so it was a fix by removal.
+
+## Marking survives a failed question call
+
+- Found, in the demo recordings: one failed question-generation call turned the whole model path off, so marking fell back to keywords for the rest of that session. On camera it read as "Model unavailable (...). Continuing with the built-in examiner." and every later answer lost the quotes behind its mark.
+- Fixed: questions and marking now carry separate switches. A failed question call flips only the question switch, so the questions fall back to the built-in examiner while marking keeps using the model and keeps its quotes.
+- Checked: a new browser check stubs the service so the question route answers 502 and the marking route answers with a credited idea and a quote. It fails if the panel shows no quote, and it checks the status line still tells the student the questions fell back. Suites at this run: engine 98, browser 55, proxy 16.
+- Open: if the marking route itself fails, that answer still falls back to the keyword score. That is intended: no partial credit is invented when the service does not answer.
