@@ -13,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-['questions.js', 'examiner.js', 'scorecard.js'].forEach((file) => {
+['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js'].forEach((file) => {
   vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file });
 });
 
@@ -134,6 +134,22 @@ eq('ignores an empty label', card.find(''), null);
 const modelCard = new NS.Scorecard(chapter.id);
 modelCard.record('Gas exchange in a leaf', 'It comes in through the stomata and diffuses through the intercellular spaces.');
 eq('a model turn scores on the concept it names', modelCard.find('leaf-gas-exchange').status, 'solid');
+
+/* ---------- a model's topic label becomes the chapter's own ---------- */
+
+const TOPICS = ['Nutrition in Amoeba', 'Gas exchange in a leaf', 'Digestion of starch'];
+eq('a model label in other words is snapped to the topic', NS.snapConcept('gas exchange in leaves', TOPICS), 'Gas exchange in a leaf');
+eq('an exact topic is left alone', NS.snapConcept('Digestion of starch', TOPICS), 'Digestion of starch');
+eq('a label about nothing in the chapter is left alone', NS.snapConcept('photosynthesis pigments', TOPICS), 'photosynthesis pigments');
+eq('an empty label stays empty', NS.snapConcept('', TOPICS), '');
+eq('no topics, no snapping', NS.snapConcept('anything at all', []), 'anything at all');
+check('a snapped label always scores on its topic',
+  new NS.Scorecard(chapter.id).record(NS.snapConcept('gas exchange in leaves', TOPICS), 'It comes in through the stomata and diffuses through the intercellular spaces.') !== null);
+
+/* ---------- the shared service is wired in by default ---------- */
+
+eq('the app points at the shared service', NS.vivaProxy(), 'https://paper-forge-proxy.vercel.app/api/viva');
+eq('so it says it has one', NS.hasProxy(), true);
 
 /* ---------- report ---------- */
 
