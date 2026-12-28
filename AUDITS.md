@@ -53,3 +53,11 @@ Test counts at the last full run: engine 91, browser 45, proxy 16 (plus 68 check
 - Found: the chapter dropdown cut "Class 10 Science" off at the right edge.
 - Fixed: the select reserves room for the arrow, ellipses long labels, shrinks its type under 520px, and the chapter carries a short label (`Life Processes · Class 10`) for the start screen.
 - Checked: the browser test now measures every select on the page with canvas `measureText` at three widths and fails if any label overruns its box.
+
+## The viva header and the own-key path
+
+- Found: at 390px the question counter ("QUESTION 2 · FOLLOW-UP") and the End session button each wrapped onto two lines beside the ring, which reads cramped.
+- Fixed: the counter and the button each hold one line at phone width, with tighter type and padding. A browser check now counts the rendered lines of both and fails if either wraps, or if the header pushes the page sideways.
+- Found: the own-key box was hidden whenever the shared service was present, so a judge whose service call failed had no fallback on the page.
+- Fixed: the box is back on the start screen, collapsed, labelled optional, and its fine print now says the shared service runs the viva and a key is only needed if that service is down. Tests cover it both with the service off and with it on.
+- Also found: the old stylesheet hard-coded a near-black background on that box, which would have been a dark block on the light theme. The theme's stylesheet already uses the paper colour, so it was a fix by removal.
