@@ -28,6 +28,23 @@ const mock = http.createServer((req, res) => {
     res.writeHead(204, cors);
     return res.end();
   }
+  if (req.url === '/api/viva-mark') {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      let parsed = {};
+      try { parsed = JSON.parse(body); } catch (e) { parsed = {}; }
+      const answer = String(parsed.answer || '');
+      const words = answer.split(/\s+/).filter(Boolean);
+      const quote = words.slice(0, Math.min(8, words.length)).join(' ');
+      /* Every idea credited, each with words the student really said, so the
+         page has to accept the mark and score it. */
+      const credited = (parsed.ideas || []).map((idea) => ({ idea, quote }));
+      res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, data: { credited, rejected: 0 } }));
+    });
+    return;
+  }
   if (req.url !== '/api/viva') {
     res.writeHead(404, cors);
     return res.end('{}');
@@ -153,10 +170,18 @@ try {
   await sleep(120);
   const afterAnswer = await evaluate(`(() => {
     const row = document.querySelector('#panel .concept[data-concept-id="leaf-gas-exchange"]');
-    return { state: row.dataset.state, width: row.querySelector('.concept-fill').style.width };
+    const ev = row.querySelector('.concept-evidence');
+    return {
+      state: row.dataset.state,
+      width: row.querySelector('.concept-fill').style.width,
+      evidenceHidden: ev ? ev.hidden : null,
+      evidence: ev ? ev.textContent : ''
+    };
   })()`);
   check('a model turn scores on the concept it names', afterAnswer.state === 'solid', JSON.stringify(afterAnswer));
   check('the bar fills', afterAnswer.width === '100%', afterAnswer.width);
+  check('the mark shows the words it was given for', afterAnswer.evidenceHidden === false && afterAnswer.evidence.indexOf('Gas comes in') !== -1, JSON.stringify(afterAnswer));
+  check('the evidence is the words the student said', /Gas comes in through the stomata/.test(afterAnswer.evidence), afterAnswer.evidence.slice(0, 80));
 
   const second = await evaluate('document.getElementById("question").textContent');
   check('the follow-up came from the proxy', /^Mock follow-up/.test(second), second);
