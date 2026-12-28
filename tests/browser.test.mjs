@@ -432,6 +432,37 @@ try {
   check('the turn still scored, from the keywords', unquoted.state !== 'unasked' && unquoted.fill !== '' && unquoted.fill !== '0%', JSON.stringify(unquoted));
   await shot('07-unquoted-note');
 
+  /* the question route fails but the marking route works: the questions fall
+     back to the built-in examiner, and marking keeps going. One slow question
+     must not cost the student the quotes behind their marks. */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.RANKPULSE_VIVA_PROXY = 'https://stub.invalid/api/viva';
+    window.fetch = function (url) {
+      var u = String(url);
+      var reply = function (status, body) {
+        return Promise.resolve(new Response(JSON.stringify(body), { status: status, headers: { 'Content-Type': 'application/json' } }));
+      };
+      if (u.indexOf('viva-mark') !== -1) {
+        return reply(200, { ok: true, data: { credited: [{ idea: 'pseudopodia', quote: 'pseudopodia' }], rejected: 0 } });
+      }
+      return reply(502, { ok: false, error: 'the service is down' });
+    };
+  ` });
+  await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
+  await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load with the question route down');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'a built-in question');
+  await evaluate('document.getElementById("answer").value = "It pushes out pseudopodia to engulf the food."');
+  await evaluate('document.getElementById("send-btn").click()');
+  await until(`(() => { const q = document.querySelector('#panel .concept-evidence q'); return !!q; })()`, 'a quoted mark after the question route failed', 10000).catch(() => {});
+  const afterQuestionFail = await evaluate(`(() => {
+    const row = document.querySelector('[data-concept-id="amoeba-nutrition"]');
+    const q = row ? row.querySelector('.concept-evidence q') : null;
+    return { quote: q ? q.textContent : '', status: document.getElementById('status').textContent };
+  })()`);
+  check('a failed question route does not stop the marking route', /pseudopodia/i.test(afterQuestionFail.quote), JSON.stringify(afterQuestionFail));
+  check('and the student is told the questions fell back', /built-in examiner/i.test(afterQuestionFail.status), JSON.stringify(afterQuestionFail));
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   if (failures.length) {
