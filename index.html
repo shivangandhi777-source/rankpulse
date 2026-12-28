@@ -46,7 +46,10 @@
     <section id="viva-screen" hidden>
       <div class="viva-head">
         <span id="counter" class="counter"></span>
-        <button id="end-btn" class="ghost">End session</button>
+        <div class="viva-right">
+          <span id="ring-live" class="ring ring-sm" role="img" aria-label="Session score so far: nothing answered yet"></span>
+          <button id="end-btn" class="ghost">End session</button>
+        </div>
       </div>
 
       <section class="panel" aria-labelledby="panel-title">
@@ -78,6 +81,10 @@
       <h2>Session ended</h2>
       <p class="summary-line"><strong id="summary-count">0</strong> <span id="summary-count-word">questions</span>, <strong id="summary-pushbacks">0</strong> <span id="summary-pushback-word">follow-ups</span>.</p>
       <p id="summary-grip" class="summary-line" hidden></p>
+
+      <div class="ring-wrap">
+        <span id="ring-summary" class="ring ring-lg" role="img" aria-label="Session score: nothing answered yet"></span>
+      </div>
 
       <div class="panel-head">
         <span class="panel-title">Concept grip</span>
