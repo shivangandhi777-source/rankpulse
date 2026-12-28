@@ -42,7 +42,8 @@
         best: null,         // coverage of the best answer on this concept
         bestWords: 0,
         status: 'unasked',
-        evidence: []        // the student's own words behind the best mark
+        evidence: [],       // the student's own words behind the best mark
+        note: ''            // why a mark was not used, when one was not
       };
     });
   }
@@ -123,13 +124,25 @@
   /* The model's mark, after every quote has been checked against the answer.
      A credit without a quote the student really said is dropped here, not
      trusted: the model cannot award an idea the answer does not contain. */
-  Scorecard.prototype.applyMark = function (conceptKey, answer, credited) {
+  /* meta.rejected is how many credits the service threw away itself. It tells
+     apart two things that look the same on screen: the examiner tried to quote
+     the student and could not ("unquoted"), or it found nothing at all to
+     quote ("unread"). */
+  Scorecard.prototype.applyMark = function (conceptKey, answer, credited, meta) {
     var entry = this.find(conceptKey);
     if (!entry) return null;
 
     var kept = (credited || []).filter(function (credit) {
       return credit && entry.ideas.indexOf(credit.idea) !== -1 && quoteInAnswer(credit.quote, answer);
     });
+
+    /* No usable quote, no mark. The entry is left alone and the note says why;
+       the caller decides what scores instead. */
+    if (!kept.length) {
+      entry.note = (meta && meta.rejected) ? 'unquoted' : 'unread';
+      return entry;
+    }
+
     var coverage = entry.ideas.length ? kept.length / entry.ideas.length : 0;
 
     if (entry.best === null || coverage >= entry.best) {
@@ -137,7 +150,20 @@
         return { idea: credit.idea, quote: String(credit.quote).trim() };
       });
     }
+    entry.note = '';
     bookkeep(entry, coverage, wordCount(answer));
+    return entry;
+  };
+
+  /* The mark, or the keyword score when the model credited nothing at all. A
+     total zero means the model did not read the answer; it does not mean the
+     student said nothing right. Any partial mark stands as it is: taking the
+     better of the two would bring back the over-crediting the guard exists to
+     stop. */
+  Scorecard.prototype.applyMarkOrFloor = function (conceptKey, answer, credited, meta) {
+    var entry = this.applyMark(conceptKey, answer, credited, meta);
+    if (!entry) return null;
+    if (entry.note) return this.record(conceptKey, answer);
     return entry;
   };
 
