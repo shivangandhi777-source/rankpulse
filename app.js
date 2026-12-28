@@ -577,7 +577,8 @@
     });
 
     // With the proxy live a student never sees a key at all.
-    if (NS.hasProxy() && el.keyBox) el.keyBox.hidden = true;
+    /* The shared service is the default, but the own-key box stays on the start
+       screen: if the service is down, a student with a key has something to use. */
 
     /* No microphone API here (Firefox, or an old browser): the typed viva is
        the whole app, so the button simply is not there. */
