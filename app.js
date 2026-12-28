@@ -42,6 +42,13 @@
     solid: 'solid'
   };
 
+  /* When the model's mark is not used, the panel says why. Both lines end the
+     same way, because in both cases the score beside them is the keyword one. */
+  var MARK_NOTE = {
+    unquoted: 'The examiner could not quote anything from this answer, so the score comes from matching your words to the ideas.',
+    unread: 'The examiner found nothing it could quote in this answer, so the score comes from matching your words to the ideas.'
+  };
+
   function $(id) { return document.getElementById(id); }
 
   function show(screen) {
@@ -141,7 +148,15 @@
         });
         evidence.innerHTML = '';
         if (!quotes.length) {
-          evidence.hidden = true;
+          /* No mark to show: say which of the two things happened, rather than
+             leaving a short bar with no reason next to it. */
+          var note = MARK_NOTE[entry.note];
+          if (note) {
+            evidence.textContent = note;
+            evidence.hidden = false;
+          } else {
+            evidence.hidden = true;
+          }
         } else {
           quotes.slice(0, 2).forEach(function (item, i) {
             if (i) evidence.appendChild(document.createTextNode(' · '));
@@ -368,7 +383,11 @@
 
     asked.then(function (mark) {
       if (session !== state.session) return;
-      var scored = state.scorecard.applyMark(key, answer, mark.credited);
+      /* A total zero from the model falls back to the keyword score inside the
+         scorecard; a partial mark stands, even where keywords would say more. */
+      var scored = state.scorecard.applyMarkOrFloor(key, answer, (mark && mark.credited) || [], {
+        rejected: (mark && mark.rejected) || 0
+      });
       if (!scored) return keyword();
       refreshScores();
     }).catch(function () {
