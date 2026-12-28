@@ -102,6 +102,14 @@
       row.appendChild(name);
       row.appendChild(track);
       row.appendChild(state);
+
+      /* The student's own words behind the mark, when the model gave them and
+         the quotes survived the check. Nothing is invented when there are none. */
+      var evidence = document.createElement('p');
+      evidence.className = 'concept-evidence';
+      evidence.hidden = true;
+      row.appendChild(evidence);
+
       container.appendChild(row);
     });
     updatePanel(container, scorecard);
@@ -120,6 +128,30 @@
       row.dataset.state = entry.status;
       label.textContent = PANEL_TEXT[entry.status];
       row.setAttribute('aria-label', entry.concept + ': ' + PANEL_SPOKEN[entry.status]);
+
+      var evidence = row.querySelector('.concept-evidence');
+      if (evidence) {
+        var seen = {};
+        var quotes = (entry.evidence || []).filter(function (item) {
+          if (!item || !item.quote) return false;
+          var key = String(item.quote).toLowerCase();
+          if (seen[key]) return false;   // two ideas carried by one phrase is one quote
+          seen[key] = true;
+          return true;
+        });
+        evidence.innerHTML = '';
+        if (!quotes.length) {
+          evidence.hidden = true;
+        } else {
+          quotes.slice(0, 2).forEach(function (item, i) {
+            if (i) evidence.appendChild(document.createTextNode(' · '));
+            var q = document.createElement('q');
+            q.textContent = item.quote;
+            evidence.appendChild(q);
+          });
+          evidence.hidden = false;
+        }
+      }
     });
   }
 
@@ -521,7 +553,7 @@
     (window.RANKPULSE_BANK.chapters || []).forEach(function (chapter) {
       var option = document.createElement('option');
       option.value = chapter.id;
-      option.textContent = chapter.title;
+      option.textContent = chapter.short || chapter.title;
       el.chapter.appendChild(option);
     });
 
