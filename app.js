@@ -23,7 +23,8 @@
     busy: false,
     session: 0,        // bumped whenever a session starts, ends or restarts
     speak: true,       // read the questions out loud
-    listening: false
+    listening: false,
+    patchDays: 7       // the patch length the student last chose
   };
 
   var el = {};
@@ -332,6 +333,60 @@
     nextTurn();
   }
 
+  /* ---------- the study patch ---------- */
+
+  function renderPatch(summary) {
+    if (!el.patch) return;
+    if (!state.scorecard || !summary || !summary.attempted) {
+      el.patch.hidden = true;
+      return;
+    }
+    el.patch.hidden = false;
+    var patch = NS.Patch.build(state.scorecard, state.patchDays);
+    el.patchLine.textContent = NS.Patch.summaryLine(patch);
+    /* No weak concepts, no length to choose. */
+    if (el.patchLengths) el.patchLengths.hidden = patch.empty;
+    el.patchPlan.innerHTML = '';
+    patch.plan.forEach(function (day) {
+      var li = document.createElement('li');
+      li.className = 'patch-day';
+      li.dataset.state = day.state;
+
+      var no = document.createElement('span');
+      no.className = 'patch-day-no';
+      no.textContent = 'Day ' + day.day;
+
+      var task = document.createElement('p');
+      task.className = 'patch-day-task';
+      /* The concept is the subject of the sentence, so it is marked inside it
+         rather than printed twice. */
+      var parts = day.task.split(day.concept);
+      parts.forEach(function (part, i) {
+        task.appendChild(document.createTextNode(part));
+        if (i < parts.length - 1) {
+          var name = document.createElement('span');
+          name.className = 'patch-day-concept';
+          name.textContent = day.concept;
+          task.appendChild(name);
+        }
+      });
+
+      li.appendChild(no);
+      li.appendChild(task);
+      el.patchPlan.appendChild(li);
+    });
+  }
+
+  function choosePatchLength(days) {
+    var length = Number(days);
+    if (NS.Patch.LENGTHS.indexOf(length) === -1) return;
+    state.patchDays = length;
+    Array.prototype.forEach.call(el.patch.querySelectorAll('.chip'), function (chip) {
+      chip.classList.toggle('is-on', Number(chip.dataset.days) === length);
+    });
+    if (state.scorecard) renderPatch(state.scorecard.summary());
+  }
+
   function endSession() {
     /* Any answer still in flight belongs to the session that just ended. */
     state.session += 1;
@@ -375,6 +430,8 @@
       el.summaryWeak.hidden = false;
     }
 
+    renderPatch(summary);
+
     show('summary-screen');
   }
 
@@ -404,6 +461,10 @@
       answer: $('answer'),
       send: $('send-btn'),
       mic: $('mic-btn'),
+      patch: $('patch'),
+      patchLengths: document.querySelector('.patch-lengths'),
+      patchLine: $('patch-line'),
+      patchPlan: $('patch-plan'),
       ringLive: $('ring-live'),
       ringSummary: $('ring-summary'),
       speakToggle: $('speak-toggle'),
@@ -444,6 +505,13 @@
     }
 
     buildRing(el.ringLive, RING_SIZES.small);
+
+    if (el.patch) {
+      el.patch.addEventListener('click', function (event) {
+        var chip = event.target.closest ? event.target.closest('.chip') : null;
+        if (chip && chip.dataset.days) choosePatchLength(chip.dataset.days);
+      });
+    }
 
     if (el.mic) el.mic.addEventListener('click', toggleMic);
     el.start.addEventListener('click', startSession);
