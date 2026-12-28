@@ -10,7 +10,7 @@ You can do a hundred multiple-choice questions and still freeze when someone ask
 
 ## Status
 
-**26 Dec 2026.** The typed viva works, and the weakness panel now fills as you answer: one bar per concept, red, amber or green, from the same answers the examiner already reads. Voice, the score ring and the study patch are still to come.
+**28 Dec 2026.** The typed viva works, the questions come from a shared service so no student needs a key, and the weakness panel now fills as you answer: one bar per concept, red, amber or green, from the same answers the examiner already reads. Voice, the score ring and the study patch are still to come.
 
 What has to work on demo day:
 
@@ -37,7 +37,7 @@ Open `index.html` in a browser. That is the whole install: no build step, no ser
 
 It also runs from a plain file, so double-clicking `index.html` on Windows works. For the microphone later, browsers only allow it on `https` or `localhost`, so the hosted link or a local server will be needed from week 2.
 
-With no key the built-in examiner runs off the question bank in `questions.js`, so the app is never dead in front of a judge. A key of your own is tucked away under "Using your own Gemini key" on the start screen and only swaps the question writer for the model; it stays in the tab for that session and is never saved or committed.
+Nothing to set up: the questions come from a small shared service that holds one key, so no student makes an account or pastes anything. It is the same function Paper Forge uses, with fixed caps, and it cannot be handed a prompt or a model of your own. If it is busy, or the browser is offline, the built-in examiner runs off the question bank in `questions.js`, so the app is never dead in front of a judge. A key of your own still works, tucked away under "Using your own Gemini key", for anyone who wants the model without the service.
 
 ## What is in the repo
 
@@ -56,7 +56,7 @@ With no key the built-in examiner runs off the question bank in `questions.js`, 
 - Pick the chapter, start a session, answer question after question.
 - Follow-ups when an answer is thin, harder questions when it is strong, and no question repeated in a session.
 - The weakness panel fills after every answer, and the summary repeats it with a grip figure and the concepts to revise first.
-- Works with no API key at all.
+- Works with no API key at all, and with no key field to fill in.
 
 ## What does not work yet
 
@@ -64,7 +64,7 @@ With no key the built-in examiner runs off the question bank in `questions.js`, 
 - The study patch built from the panel.
 - The score ring and the glowing orb.
 - One chapter only.
-- The shared proxy: the code path is in `gemini.js` and tested, but `VIVA_PROXY` stays empty until the proxy has the matching route, so the key field is still there (collapsed) for now.
+- Nothing, for the typed viva: it is live end to end.
 
 ## Tests
 
