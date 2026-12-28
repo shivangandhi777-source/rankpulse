@@ -18,9 +18,10 @@
     scorecard: null,
     history: [],
     turn: null,
-    questions: 0,
-    pushbacks: 0,
-    busy: false
+    questions: 0,      // questions answered, not questions asked
+    pushbacks: 0,      // follow-ups answered
+    busy: false,
+    session: 0         // bumped whenever a session starts, ends or restarts
   };
 
   var el = {};
@@ -124,7 +125,7 @@
   function renderQuestion(turn) {
     el.question.textContent = turn.question;
     el.question.dataset.kind = turn.kind || 'question';
-    el.counter.textContent = 'Question ' + state.questions + (turn.kind === 'pushback' ? ' · follow-up' : '');
+    el.counter.textContent = 'Question ' + (state.questions + 1) + (turn.kind === 'pushback' ? ' · follow-up' : '');
     el.answer.value = '';
     el.answer.focus();
   }
@@ -133,15 +134,19 @@
     state.busy = true;
     el.send.disabled = true;
 
+    /* The model can take ten seconds. If the student ends the session while it is
+       still thinking, the answer arrives for a session that no longer exists: it
+       must not paint a question over the summary screen. */
+    var session = state.session;
+
     var finish = function (turn, note) {
+      if (session !== state.session) return;
       state.busy = false;
       el.send.disabled = false;
       if (note) setStatus(note, 'warn');
       else if (state.useModel) setStatus('Using the model.');
       if (!turn || turn.done) return endSession();
       state.turn = turn;
-      state.questions += 1;
-      if (turn.kind === 'pushback') state.pushbacks += 1;
       renderQuestion(turn);
       renderTranscript();
     };
@@ -168,6 +173,7 @@
   }
 
   function startSession() {
+    state.session += 1;
     state.chapterId = el.chapter.value;
     state.apiKey = el.key.value.trim();
     state.model = el.model.value;
@@ -194,6 +200,13 @@
     }
     var turn = state.turn || {};
     state.history.push({ question: el.question.textContent, answer: answer });
+
+    /* Counted here, when the answer is given, not when the question went up: a
+       student who ends on question four answered three, and the summary has to
+       agree with the grip figure, which counts the concepts they actually reached. */
+    state.questions += 1;
+    if (turn.kind === 'pushback') state.pushbacks += 1;
+
     if (state.scorecard) {
       var entry = state.scorecard.record(turn.conceptId || turn.concept, answer);
       if (entry) updatePanel(el.panel, state.scorecard);
@@ -202,6 +215,11 @@
   }
 
   function endSession() {
+    /* Any answer still in flight belongs to the session that just ended. */
+    state.session += 1;
+    state.busy = false;
+    el.send.disabled = false;
+
     var summary = state.scorecard ? state.scorecard.summary() : null;
 
     el.summaryCount.textContent = String(state.questions);
@@ -239,6 +257,8 @@
   }
 
   function restart() {
+    state.session += 1;
+    state.busy = false;
     state.history = [];
     state.turn = null;
     state.questions = 0;
