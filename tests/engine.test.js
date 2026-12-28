@@ -146,6 +146,37 @@ eq('no topics, no snapping', NS.snapConcept('anything at all', []), 'anything at
 check('a snapped label always scores on its topic',
   new NS.Scorecard(chapter.id).record(NS.snapConcept('gas exchange in leaves', TOPICS), 'It comes in through the stomata and diffuses through the intercellular spaces.') !== null);
 
+/* ---------- a model's mark, with the quote guard ---------- */
+
+const markConcept = chapter.concepts[0];
+const markAnswer = 'It pushes out pseudopodia to engulf the food, and the food sits in a food vacuole where it is digested.';
+const markCard2 = new NS.Scorecard(chapter.id);
+const ideaA = markConcept.ideas[0];
+const ideaB = markConcept.ideas[1];
+
+const marked = markCard2.applyMark(markConcept.id, markAnswer, [
+  { idea: ideaA, quote: 'pushes out pseudopodia' },
+  { idea: ideaB, quote: 'engulf the food' },
+  { idea: 'something the chapter never lists', quote: 'food vacuole' },
+  { idea: markConcept.ideas[2] || ideaA, quote: 'words the student never said' }
+]);
+eq('two real quotes are kept, a made-up idea and a made-up quote are not', marked.evidence.length, 2);
+eq('the evidence is the students own words', marked.evidence[0].quote, 'pushes out pseudopodia');
+check('the mark scores against the ideas, not the words', marked.best > 0 && marked.best < 1, String(marked.best));
+
+const fabricated = new NS.Scorecard(chapter.id);
+const noQuotes = fabricated.applyMark(markConcept.id, markAnswer, [{ idea: ideaA, quote: 'nothing like this was said' }]);
+eq('a mark with no usable quote scores nothing', noQuotes.best, 0);
+eq('and the concept is thin, not unasked', noQuotes.status, 'thin');
+
+const cased = new NS.Scorecard(chapter.id);
+const tolerated = cased.applyMark(markConcept.id, 'It PUSHES OUT PSEUDOPODIA, then engulfs the food.', [
+  { idea: ideaA, quote: 'pushes out pseudopodia' },
+  { idea: ideaB, quote: 'Engulfs,  the food.' }
+]);
+eq('a quote survives case and punctuation', tolerated.evidence.length, 2);
+check('a one-word quote is not evidence', new NS.Scorecard(chapter.id).quoteInAnswer('a', 'a food vacuole') === false);
+
 /* ---------- the study patch ---------- */
 
 const patchCard = new NS.Scorecard(chapter.id);
