@@ -1,15 +1,47 @@
-/* RankPulse - one stylesheet, no build step. Mobile first: it should read well at 390px. */
+/* RankPulse - one stylesheet, no build step.
+ *
+ * The look: a calm examiner's desk. Warm exam paper, one crisp sheet per card,
+ * a hairline border and a soft paper shadow instead of anything shiny. Headings
+ * are editorial serif, numbers are tabular monospace, and nothing moves faster
+ * than a hand would.
+ *
+ * Palette and the reasoning behind the shades that differ from the brief:
+ * the semantic colours (red #DC2626, amber #D97706, green #16A34A) are used for
+ * the bars, the dots and the ring, where 3:1 is the bar to clear. As small text
+ * on white they measure 4.8, 3.2 and 3.3 against it, so the words carry a
+ * darker shade of the same hue - #B91C1C, #92400E, #15803D - which measure
+ * 5.9, 6.8 and 4.8. Colour never carries the meaning on its own: every bar has
+ * its state written next to it.
+ */
 
 :root {
-  --bg: #0d1017;
-  --panel: #151a24;
-  --line: #232b39;
-  --text: #e8edf5;
-  --muted: #9aa7ba;
-  --accent: #4fd1c5;
-  --accent-ink: #06221f;
-  --warn: #f0b46b;
-  --bad: #ef7b7b;
+  --canvas: #f6f5f0;      /* warm exam paper */
+  --surface: #ffffff;     /* the sheet */
+  --line: #e2e0d8;        /* 1px border */
+  --line-soft: #efede6;   /* tracks, dividers */
+  --ink: #141518;         /* near-black charcoal */
+  --ink-muted: #5c606a;   /* hints, labels, legend */
+  --ink-faint: #8a8f99;   /* the em dash, timestamps */
+  --action: #181a1f;      /* solid ink button */
+  --pulse: #2563eb;       /* live mic, listening */
+
+  --thin: #dc2626;
+  --thin-ink: #b91c1c;
+  --thin-tint: #fef2f2;
+  --mid: #d97706;
+  --mid-ink: #92400e;
+  --mid-tint: #fffbeb;
+  --solid: #16a34a;
+  --solid-ink: #15803d;
+  --solid-tint: #f0fdf4;
+  --unasked: #d1d5db;
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --paper: 0 1px 2px rgba(20, 21, 24, 0.05), 0 10px 24px rgba(20, 21, 24, 0.04);
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 * { box-sizing: border-box; }
@@ -17,78 +49,89 @@
 html, body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--sans);
   font-size: 17px;
-  line-height: 1.5;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
 .top {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 18px 20px 6px;
+  padding: 20px 20px 6px;
   max-width: 760px;
   margin: 0 auto;
 }
 
 .mark {
+  font-family: var(--serif);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  font-size: 20px;
+  letter-spacing: -0.015em;
+  font-size: 22px;
 }
 
 .tag {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
 }
 
 main {
   max-width: 760px;
   margin: 0 auto;
-  padding: 8px 20px 40px;
+  padding: 8px 20px 44px;
 }
 
 .card {
-  background: var(--panel);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 22px;
-  margin-top: 16px;
+  padding: 24px;
+  margin-top: 18px;
+  box-shadow: var(--paper);
 }
 
 h1 {
-  font-size: clamp(24px, 5vw, 34px);
-  line-height: 1.15;
+  font-family: var(--serif);
+  font-size: clamp(26px, 5.4vw, 36px);
+  line-height: 1.14;
   letter-spacing: -0.02em;
   margin: 0 0 10px;
+  font-weight: 700;
 }
 
 h2 {
-  font-size: 22px;
+  font-family: var(--serif);
+  font-size: 24px;
   margin: 0 0 10px;
+  letter-spacing: -0.015em;
 }
 
 .lede {
-  color: var(--muted);
+  color: var(--ink-muted);
   margin: 0 0 20px;
 }
 
 label {
   display: block;
-  font-size: 14px;
-  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
   margin: 16px 0 6px;
 }
 
 .hint {
-  color: var(--accent);
-  font-size: 12px;
+  color: var(--ink-muted);
+  font-size: 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 1px 8px;
   margin-left: 6px;
+  letter-spacing: 0.03em;
 }
 
 select,
@@ -97,8 +140,8 @@ textarea {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  background: #0f141d;
-  color: var(--text);
+  background: var(--surface);
+  color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 11px 12px;
@@ -109,8 +152,9 @@ textarea {
 select:focus,
 input:focus,
 textarea:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--pulse);
   outline-offset: 1px;
+  border-color: var(--pulse);
 }
 
 /* A long chapter name must not be cut off at the right edge by the arrow. */
@@ -134,31 +178,34 @@ button {
   border-radius: 10px;
   border: 1px solid transparent;
   padding: 11px 18px;
+  transition: background 250ms var(--ease), border-color 250ms var(--ease), color 250ms var(--ease), transform 250ms var(--ease);
 }
 
 .primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--action);
+  color: #ffffff;
   font-weight: 600;
   margin-top: 18px;
 }
 
 .primary:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 
 .ghost {
-  background: transparent;
-  color: var(--muted);
+  background: var(--surface);
+  color: var(--ink-muted);
   border-color: var(--line);
   padding: 7px 12px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
+.ghost:hover { border-color: var(--ink-faint); color: var(--ink); }
+
 .fine {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
   margin: 8px 0 0;
 }
 
@@ -166,48 +213,71 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 18px 0 6px;
+  gap: 12px;
+  margin: 20px 0 8px;
+}
+
+.viva-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .counter {
-  color: var(--muted);
-  font-size: 13px;
-  letter-spacing: 0.02em;
+  font-family: var(--mono);
+  color: var(--ink-muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .question {
+  font-family: var(--serif);
   font-size: clamp(21px, 4.6vw, 28px);
   line-height: 1.3;
   letter-spacing: -0.01em;
-  margin: 6px 0 18px;
+  margin: 8px 0 18px;
   min-height: 84px;
+  border-left: 3px solid transparent;
+  padding-left: 0;
+  transition: border-color 250ms var(--ease), padding-left 250ms var(--ease), background 250ms var(--ease);
+}
+
+/* The examiner pushing back: the question takes an amber edge and a badge. */
+.question[data-kind="pushback"] {
+  border-left-color: var(--mid);
+  padding-left: 16px;
 }
 
 .question[data-kind="pushback"]::before {
-  content: "Follow-up · ";
-  color: var(--accent);
-  font-size: 0.6em;
+  content: "Follow-up";
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  vertical-align: middle;
+  color: var(--mid-ink);
+  background: var(--mid-tint);
+  border: 1px solid #f3dfb8;
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin-bottom: 8px;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .status {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 12.5px;
+  color: var(--ink-muted);
 }
 
-.status[data-tone="warn"] {
-  color: var(--warn);
-}
+.status[data-tone="warn"] { color: var(--thin-ink); }
+.status[data-tone="live"] { color: var(--pulse); }
 
 .transcript {
   margin-top: 26px;
@@ -217,14 +287,12 @@ button {
   overflow-y: auto;
 }
 
-.turn {
-  margin-bottom: 14px;
-}
+.turn { margin-bottom: 14px; }
 
 .turn-q {
   margin: 0 0 4px;
-  font-size: 14px;
-  color: var(--muted);
+  font-size: 13px;
+  color: var(--ink-muted);
 }
 
 .turn-a {
@@ -233,29 +301,31 @@ button {
 }
 
 .summary-line {
-  font-size: 18px;
+  font-size: 17px;
   margin: 0 0 6px;
 }
 
 .foot {
   text-align: center;
-  color: var(--muted);
-  font-size: 12px;
-  padding: 0 20px 30px;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  padding: 0 20px 32px;
+  letter-spacing: 0.02em;
 }
 
 @media (min-width: 640px) {
-  .card { padding: 28px; }
+  .card { padding: 30px; }
 }
 
-/* ---------- the weakness panel ---------- */
+/* ---------- the concept grip panel ---------- */
 
 .panel {
-  background: var(--panel);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 12px 14px 10px;
-  margin: 8px 0 20px;
+  padding: 14px 16px 12px;
+  margin: 10px 0 22px;
+  box-shadow: var(--paper);
 }
 
 .panel-head {
@@ -264,14 +334,15 @@ button {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .panel-title {
-  font-size: 11px;
-  letter-spacing: 0.09em;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .legend {
@@ -279,7 +350,7 @@ button {
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .legend .dot {
@@ -287,24 +358,24 @@ button {
   height: 7px;
   border-radius: 50%;
   display: inline-block;
-  margin-left: 7px;
+  margin-left: 8px;
 }
 
-.dot.thin { background: var(--bad); }
-.dot.partial { background: var(--warn); }
-.dot.solid { background: var(--accent); }
+.dot.thin { background: var(--thin); }
+.dot.partial { background: var(--mid); }
+.dot.solid { background: var(--solid); }
 
 .concept {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.55fr) 86px;
   align-items: center;
   gap: 10px;
-  padding: 3px 0;
+  padding: 4px 0;
 }
 
 .concept-name {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -312,7 +383,7 @@ button {
 
 .concept-track {
   height: 8px;
-  background: #1a2130;
+  background: var(--line-soft);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -322,35 +393,36 @@ button {
   height: 100%;
   width: 0;
   border-radius: 999px;
-  background: var(--muted);
-  transition: width 0.45s ease, background 0.3s ease;
+  background: var(--unasked);
+  transition: width 250ms var(--ease), background 250ms var(--ease);
 }
 
 .concept-state {
-  font-size: 11px;
-  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
   text-align: right;
-  letter-spacing: 0.02em;
 }
 
-.concept[data-state="thin"] .concept-fill { background: var(--bad); }
-.concept[data-state="thin"] .concept-state { color: var(--bad); }
-.concept[data-state="partial"] .concept-fill { background: var(--warn); }
-.concept[data-state="partial"] .concept-state { color: var(--warn); }
-.concept[data-state="solid"] .concept-fill { background: var(--accent); }
-.concept[data-state="solid"] .concept-state { color: var(--accent); }
+.concept[data-state="thin"] .concept-fill { background: var(--thin); }
+.concept[data-state="thin"] .concept-state { color: var(--thin-ink); }
+.concept[data-state="partial"] .concept-fill { background: var(--mid); }
+.concept[data-state="partial"] .concept-state { color: var(--mid-ink); }
+.concept[data-state="solid"] .concept-fill { background: var(--solid); }
+.concept[data-state="solid"] .concept-state { color: var(--solid-ink); }
 
 /* The student's own words, under the concept they carried. */
 .concept-evidence {
   grid-column: 1 / -1;
   margin: 2px 0 4px;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ink-muted);
   line-height: 1.45;
 }
 
 .concept-evidence q {
-  color: var(--text);
+  color: var(--ink);
   font-style: italic;
   quotes: "\201C" "\201D";
 }
@@ -365,92 +437,14 @@ button {
     grid-template-areas:
       "name state"
       "track track";
-    row-gap: 3px;
+    row-gap: 4px;
   }
   .concept-name { grid-area: name; }
   .concept-state { grid-area: state; }
   .concept-track { grid-area: track; }
 }
 
-/* ---------- the study patch ---------- */
-
-.patch {
-  margin-top: 22px;
-  border-top: 1px solid var(--line);
-  padding-top: 16px;
-}
-
-.patch-lengths {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 4px 0 12px;
-}
-
-.chip {
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 6px 13px;
-  font-size: 13px;
-}
-
-.chip.is-on {
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
-}
-
-.patch-line {
-  font-size: 14px;
-  color: var(--muted);
-  margin: 0 0 10px;
-}
-
-.patch-plan {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.patch-day {
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 10px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-}
-
-.patch-day:first-child { border-top: none; }
-
-.patch-day-no {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding-top: 2px;
-}
-
-.patch-day-task {
-  font-size: 14px;
-  margin: 0;
-}
-
-.patch-day-concept {
-  color: var(--accent);
-}
-
-.patch-day[data-state="thin"] .patch-day-concept { color: var(--bad); }
-
 /* ---------- the score ring ---------- */
-
-.viva-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 
 .ring {
   position: relative;
@@ -467,16 +461,16 @@ button {
 
 .ring-track {
   fill: none;
-  stroke: #1a2130;
+  stroke: var(--line-soft);
   stroke-width: 6;
 }
 
 .ring-fill {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--ink);
   stroke-width: 6;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.6s ease, stroke 0.3s ease;
+  transition: stroke-dashoffset 250ms var(--ease), stroke 250ms var(--ease);
 }
 
 .ring-label {
@@ -485,35 +479,110 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 
-.ring-sm .ring-label { font-size: 10px; letter-spacing: -0.04em; color: var(--muted); }
-.ring-lg .ring-label { font-size: 26px; font-weight: 600; }
+.ring-sm .ring-label { font-size: 10px; color: var(--ink-muted); }
+.ring-lg .ring-label { font-size: 24px; font-weight: 600; color: var(--ink); }
 
-.ring[data-tone="good"] .ring-fill { stroke: var(--accent); }
-.ring[data-tone="mid"] .ring-fill { stroke: var(--warn); }
-.ring[data-tone="low"] .ring-fill { stroke: var(--bad); }
+.ring[data-tone="good"] .ring-fill { stroke: var(--solid); }
+.ring[data-tone="mid"] .ring-fill { stroke: var(--mid); }
+.ring[data-tone="low"] .ring-fill { stroke: var(--thin); }
+.ring[data-tone="none"] .ring-fill { stroke: var(--unasked); }
 
 .ring-wrap {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 14px 0 2px;
-}
-
-.ring-caption {
-  margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--muted);
+  margin: 16px 0 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ring-fill { transition: none; }
+  .ring-fill,
+  .concept-fill,
+  .question,
+  button { transition: none; }
 }
+
+/* ---------- the study patch ---------- */
+
+.patch {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+.patch-lengths {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 12px;
+}
+
+.chip {
+  background: var(--surface);
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+}
+
+.chip:hover { border-color: var(--ink-faint); color: var(--ink); }
+
+.chip.is-on {
+  color: #ffffff;
+  background: var(--action);
+  border-color: var(--action);
+  font-weight: 600;
+}
+
+.patch-line {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  margin: 0 0 10px;
+}
+
+.patch-plan {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.patch-day {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.patch-day:first-child { border-top: none; }
+
+.patch-day-no {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding-top: 3px;
+}
+
+.patch-day-task {
+  font-size: 14px;
+  margin: 0;
+}
+
+.patch-day-concept {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.patch-day[data-state="thin"] .patch-day-concept { color: var(--thin-ink); }
 
 /* ---------- voice ---------- */
 
@@ -521,8 +590,8 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 14px;
-  color: var(--muted);
+  font-size: 13.5px;
+  color: var(--ink-muted);
   margin: 18px 0 0;
   cursor: pointer;
 }
@@ -530,14 +599,14 @@ button {
 .toggle input {
   width: 18px;
   height: 18px;
-  accent-color: var(--accent);
+  accent-color: var(--action);
   margin: 0;
 }
 
 .mic {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .mic::before {
@@ -545,45 +614,60 @@ button {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.55;
+  background: var(--ink-faint);
+  opacity: 0.8;
 }
 
 .mic.listening {
-  color: var(--text);
-  border-color: var(--accent);
+  color: var(--ink);
+  border-color: var(--pulse);
+  background: #f5f8ff;
 }
 
 .mic.listening::before {
-  background: var(--bad);
+  background: var(--pulse);
   opacity: 1;
-  animation: pulse 1s ease-in-out infinite;
+  animation: pulse 1.4s var(--ease) infinite;
+}
+
+/* The ring that says "I am listening", drawn with a box-shadow so it costs one
+   paint and no layout. */
+.mic.listening {
+  box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35);
+  animation: ring 1.6s var(--ease) infinite;
 }
 
 @keyframes pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.5); opacity: 0.55; }
+  50% { transform: scale(1.45); opacity: 0.6; }
+}
+
+@keyframes ring {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.32); }
+  70% { box-shadow: 0 0 0 9px rgba(37, 99, 235, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mic.listening,
   .mic.listening::before { animation: none; }
 }
 
 /* ---------- optional key ---------- */
 
 .keybox {
-  margin-top: 16px;
+  margin-top: 18px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 0 12px;
-  background: #0f141d;
+  padding: 0 14px;
+  background: var(--canvas);
 }
 
 .keybox summary {
   cursor: pointer;
-  font-size: 14px;
-  color: var(--muted);
-  padding: 10px 0;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  padding: 11px 0;
   list-style-position: inside;
 }
 
@@ -593,5 +677,5 @@ button {
 
 .weak-line {
   font-size: 15px;
-  margin: 14px 0 0;
+  margin: 16px 0 0;
 }
