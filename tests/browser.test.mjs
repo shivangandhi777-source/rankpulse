@@ -135,6 +135,11 @@ try {
   await send('Log.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
+  /* The app now defaults to the shared service. This suite is about the built-in
+     examiner and the page itself, so it turns the service off: no network, and
+     the same behaviour whatever the service is doing. */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.RANKPULSE_VIVA_PROXY = "";' });
+
   await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
   await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load');
 
@@ -262,9 +267,26 @@ try {
     states: Array.from(document.querySelectorAll('#summary-panel .concept')).map((r) => r.dataset.state)
   }))()`);
   check('an empty session shows no grip figure', empty.gripHidden, JSON.stringify(empty));
-  check('an empty session counts the one question it asked, in the singular', empty.count === '1' && empty.countWord === 'question', JSON.stringify(empty));
+  check('a session ended before answering counts no questions', empty.count === '0' && empty.countWord === 'questions', JSON.stringify(empty));
   check('an empty session says there is nothing to score', /nothing to score yet/.test(empty.weak), empty.weak);
   check('an empty session leaves every bar unasked', empty.states.every((s) => s === 'unasked'), empty.states.join(','));
+
+  /* ending mid-question counts the answers, not the questions on screen */
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'back to start for the counter check');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'counter check question');
+  const firstQuestion = await evaluate('document.getElementById("question").textContent');
+  await evaluate(`(() => { const a = document.getElementById('answer'); a.value = ${JSON.stringify('It pushes out pseudopodia to engulf the food into a food vacuole where enzymes digest it inside the cell.')}; document.getElementById('send-btn').click(); })()`);
+  await until('document.getElementById("question").textContent !== ' + JSON.stringify(firstQuestion), 'second question on screen');
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'summary after one answer');
+  const oneAnswer = await evaluate(`(() => ({
+    count: document.getElementById('summary-count').textContent,
+    counter: document.getElementById('counter').textContent
+  }))()`);
+  check('one answer, ended on the next question, counts one', oneAnswer.count === '1', JSON.stringify(oneAnswer));
+  check('the question on screen was number two', /Question 2/.test(oneAnswer.counter), oneAnswer.counter);
 
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
