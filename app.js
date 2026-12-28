@@ -21,7 +21,9 @@
     questions: 0,      // questions answered, not questions asked
     pushbacks: 0,      // follow-ups answered
     busy: false,
-    session: 0         // bumped whenever a session starts, ends or restarts
+    session: 0,        // bumped whenever a session starts, ends or restarts
+    speak: true,       // read the questions out loud
+    listening: false
   };
 
   var el = {};
@@ -122,11 +124,84 @@
 
   /* ---------- the session ---------- */
 
+  /* ---------- voice ---------- */
+
+  var MIC_IDLE = 'Answer out loud';
+
+  function stopMic() {
+    state.listening = false;
+    if (el.mic) {
+      el.mic.textContent = MIC_IDLE;
+      el.mic.classList.remove('listening');
+      el.mic.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  function micError(code) {
+    if (code === 'not-allowed' || code === 'service-not-allowed') return 'The microphone is blocked. Allow it in the address bar, or type your answer.';
+    if (code === 'no-speech') return 'I did not hear anything. Press it again, or type your answer.';
+    if (code === 'network') return 'The speech service is unreachable. Type your answer instead.';
+    if (code === 'unsupported') return 'This browser cannot listen. Type your answer instead.';
+    return 'I could not hear that. Type your answer instead.';
+  }
+
+  function speakQuestion(text) {
+    /* The switch is read here, not at the start of the session: a student who
+       turns the voice off mid-session means the next question too. */
+    var on = el.speakToggle ? el.speakToggle.checked : state.speak;
+    if (!on || !text) return;
+    if (!NS.voice || !NS.voice.canSpeak()) return;
+    NS.voice.speak(text);
+  }
+
+  function toggleMic() {
+    if (state.listening) {
+      if (NS.voice) NS.voice.stop();
+      stopMic();
+      return;
+    }
+    if (state.busy || !NS.voice || !NS.voice.canListen()) return;
+
+    /* The question may still be being read out: stop it before listening, or the
+       microphone hears the examiner and answers it. */
+    NS.voice.stop();
+
+    state.listening = true;
+    el.mic.textContent = 'Listening… press to stop';
+    el.mic.classList.add('listening');
+    el.mic.setAttribute('aria-pressed', 'true');
+    setStatus('Listening.', 'live');
+
+    NS.voice.listen({
+      interim: function (text) {
+        el.answer.value = text;
+      },
+      final: function (text) {
+        stopMic();
+        el.answer.value = text;
+        if (!text) {
+          setStatus('I did not catch that. Try again, or type it.', 'warn');
+          return;
+        }
+        setStatus('');
+        submitAnswer();
+      },
+      error: function (code) {
+        stopMic();
+        setStatus(micError(code), 'warn');
+      },
+      end: function () {
+        stopMic();
+      }
+    });
+  }
+
   function renderQuestion(turn) {
     el.question.textContent = turn.question;
     el.question.dataset.kind = turn.kind || 'question';
     el.counter.textContent = 'Question ' + (state.questions + 1) + (turn.kind === 'pushback' ? ' · follow-up' : '');
     el.answer.value = '';
+    speakQuestion(turn.question);
     el.answer.focus();
   }
 
@@ -174,6 +249,9 @@
 
   function startSession() {
     state.session += 1;
+    if (NS.voice) NS.voice.stop();
+    stopMic();
+    state.speak = el.speakToggle ? el.speakToggle.checked : true;
     state.chapterId = el.chapter.value;
     state.apiKey = el.key.value.trim();
     state.model = el.model.value;
@@ -219,6 +297,8 @@
     state.session += 1;
     state.busy = false;
     el.send.disabled = false;
+    if (NS.voice) NS.voice.stop();
+    stopMic();
 
     var summary = state.scorecard ? state.scorecard.summary() : null;
 
@@ -259,6 +339,8 @@
   function restart() {
     state.session += 1;
     state.busy = false;
+    if (NS.voice) NS.voice.stop();
+    stopMic();
     state.history = [];
     state.turn = null;
     state.questions = 0;
@@ -279,6 +361,8 @@
       counter: $('counter'),
       answer: $('answer'),
       send: $('send-btn'),
+      mic: $('mic-btn'),
+      speakToggle: $('speak-toggle'),
       end: $('end-btn'),
       transcript: $('transcript'),
       status: $('status'),
@@ -302,6 +386,20 @@
     // With the proxy live a student never sees a key at all.
     if (NS.hasProxy() && el.keyBox) el.keyBox.hidden = true;
 
+    /* No microphone API here (Firefox, or an old browser): the typed viva is
+       the whole app, so the button simply is not there. */
+    if (!NS.voice || !NS.voice.canListen()) {
+      if (el.mic) el.mic.hidden = true;
+    }
+    if (!NS.voice || !NS.voice.canSpeak()) {
+      if (el.speakToggle) {
+        el.speakToggle.checked = false;
+        el.speakToggle.disabled = true;
+      }
+      state.speak = false;
+    }
+
+    if (el.mic) el.mic.addEventListener('click', toggleMic);
     el.start.addEventListener('click', startSession);
     el.send.addEventListener('click', submitAnswer);
     el.end.addEventListener('click', endSession);
