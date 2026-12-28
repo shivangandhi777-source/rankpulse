@@ -10,7 +10,7 @@ You can do a hundred multiple-choice questions and still freeze when someone ask
 
 ## Status
 
-**28 Dec 2026.** The typed viva works, the questions come from a shared service so no student needs a key, and the weakness panel now fills as you answer: one bar per concept, red, amber or green, from the same answers the examiner already reads. Voice, the score ring and the study patch are still to come.
+**28 Dec 2026.** The viva speaks and listens: it reads the question out loud, you answer out loud, and the words land in the box. The questions come from a shared service so no student needs a key, and the weakness panel fills as you answer: one bar per concept, red, amber or green, from the same answers the examiner already reads. The score ring and the study patch are still to come.
 
 What has to work on demo day:
 
@@ -46,6 +46,7 @@ Nothing to set up: the questions come from a small shared service that holds one
 - `app.js` - moves the conversation between the page and the examiner, and fills the panel.
 - `examiner.js` - the built-in examiner: walks the question bank, pushes back when an answer leaves an idea out. Every turn names the concept it is about.
 - `scorecard.js` - the per-concept scorecard the panel reads. No key, no server.
+- `voice.js` - the browser's own speech synthesis and speech recognition, with a typed fallback where a browser has neither. No service, no key.
 - `gemini.js` - the model-backed examiner. One function, sends the conversation, gets the next question back as JSON.
 - `questions.js` - the question bank: one chapter so far (Life Processes, Class 10 Science), each concept with the ideas a good answer contains and the follow-ups for a thin one.
 - `tests/` - the engine and the whole page, driven the way a student drives it. See below.
@@ -57,10 +58,11 @@ Nothing to set up: the questions come from a small shared service that holds one
 - Follow-ups when an answer is thin, harder questions when it is strong, and no question repeated in a session.
 - The weakness panel fills after every answer, and the summary repeats it with a grip figure and the concepts to revise first.
 - Works with no API key at all, and with no key field to fill in.
+- Reads each question out loud, and hears the answer: press "Answer out loud", speak, and it sends what it heard. A switch turns the reading out loud off.
+- Typing still works everywhere, and a browser with no microphone gets no microphone button.
 
 ## What does not work yet
 
-- Speaking. It is typed for now; the microphone is next week.
 - The study patch built from the panel.
 - The score ring and the glowing orb.
 - One chapter only.
