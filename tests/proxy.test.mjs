@@ -148,7 +148,9 @@ try {
     keyBoxHidden: document.getElementById('key-box').hidden,
     keyValue: document.getElementById('key').value
   }))()`);
-  check('with a proxy the key field is gone', startScreen.keyBoxHidden);
+  /* The shared service is the default, but the own-key box stays on the start
+     screen as the fallback for a judge whose service call fails. */
+  check('with a proxy the own-key box is still offered, collapsed', startScreen.keyBoxHidden === false);
   check('no key is typed in', startScreen.keyValue === '');
 
   await evaluate('document.getElementById("start-btn").click()');
