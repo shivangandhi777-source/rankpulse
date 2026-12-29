@@ -84,3 +84,13 @@ Test counts at the last full run: engine 91, browser 45, proxy 16 (plus 68 check
 - Fixed: on Android the page does not choose the voice at all. The phone's text-to-speech setting does, and Chrome may ignore the request anyway. The start screen now says that in one line under the read-aloud switch instead of pretending otherwise.
 - Checked: four new browser checks with a stubbed `speechSynthesis`: no Indian voice present picks UK English over US; an Indian voice written `en_in` is still chosen; with only US English it still speaks; on an Android user agent the line appears and names text-to-speech. Suites: engine 98, browser 59, proxy 16.
 - Open: Chrome ships no en-IN voice on any platform, so on a laptop with no Indian voice installed the app now reads in UK English. A picker for the start screen is built on a branch, waiting for the owner's look.
+
+## The listening cue
+
+- Added: pressing "Answer out loud" now plays a short cue when the microphone is actually live, not when the button is pressed. Two 90 ms sine notes a fourth apart (660 Hz, 880 Hz) with 10 ms fades at both ends, so there is no click.
+- Why on `onstart`: `start()` returns before the microphone is up, and on a slow phone that gap is real. A tone at press time would claim the mic was listening when it was not.
+- Audio context: created inside the same tap that starts listening, because a browser will not start audio without a gesture. If the context comes back suspended, it is resumed on the next press rather than mid-cue.
+- Never over the examiner: the cue is skipped while speech synthesis is speaking. The app already stops the question before listening, so in practice the two never overlap.
+- Measured: rendering the cue through an `OfflineAudioContext` gives a peak of -16.5 dBFS and an RMS of -23.7 dBFS across 178 ms of audible sound in a 400 ms window. That is a quiet cue, not a notification.
+- Not measured, and cannot be from here: how loud it actually sounds on a phone speaker, and whether Chrome on Android ducks the audio context while recognition runs. Both need a real device; if either turns out bad, the cue should come out rather than ship as something nobody hears.
+- Checked: three new browser checks with a stubbed audio context and recogniser: no tone on the press, two notes a fourth apart when the microphone comes up, and no tone while the examiner is speaking. Suites: engine 98, browser 67, proxy 16.
