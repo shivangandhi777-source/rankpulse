@@ -581,6 +581,62 @@ try {
   check('on Android the page says the phone chooses the voice', hint && hint.hidden === false && /text-to-speech/i.test(hint.text), JSON.stringify(hint));
   await send('Emulation.setUserAgentOverride', { userAgent: '' });
 
+  /* the listening cue: a tone when the microphone actually comes up, never on
+     the press, and never over the examiner */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    try { delete window.RANKPULSE_VOICE; } catch (e) {}
+    window.RANKPULSE_VOICE = undefined;
+    window.__tones = [];
+    window.__speaking = false;
+    window.__micStarts = 0;
+    var FakeCtx = function () { this.currentTime = 0; this.state = 'running'; this.destination = {}; };
+    FakeCtx.prototype.createOscillator = function () {
+      var osc = { type: '', frequency: { value: 0 }, connect: function () {}, start: function () {}, stop: function () {} };
+      window.__tones.push(osc);
+      return osc;
+    };
+    FakeCtx.prototype.createGain = function () {
+      return { gain: { setValueAtTime: function () {}, linearRampToValueAtTime: function () {} }, connect: function () {} };
+    };
+    FakeCtx.prototype.resume = function () { this.state = 'running'; };
+    Object.defineProperty(window, 'AudioContext', { value: FakeCtx, configurable: true, writable: true });
+    var Rec = function () {
+      var self = this;
+      this.start = function () {
+        window.__micStarts += 1;
+        setTimeout(function () { self.onstart && self.onstart(); }, 60);
+      };
+      this.stop = function () { setTimeout(function () { self.onend && self.onend(); }, 0); };
+    };
+    Object.defineProperty(window, 'SpeechRecognition', { value: Rec, configurable: true, writable: true });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined, configurable: true, writable: true });
+    var synthStub = {
+      get speaking() { return window.__speaking; },
+      getVoices: function () { return []; },
+      speak: function (u) { setTimeout(function () { u.onend && u.onend(); }, 5); },
+      cancel: function () {}
+    };
+    Object.defineProperty(window, 'speechSynthesis', { value: synthStub, configurable: true, writable: true });
+  ` });
+  await send('Page.navigate', { url: URL_BASE + '?cue=' + Date.now() });
+  await until('document.readyState === "complete" && !!document.getElementById("start-btn")', 'page load for the cue');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'a question before the cue check', 30000);
+  await evaluate('window.__tones = []; window.__speaking = false; document.getElementById("mic-btn").click()');
+  const onPress = await evaluate('window.__tones.length');
+  check('no tone on the press itself', onPress === 0, String(onPress));
+  await until('window.__tones.length > 0', 'the cue after the microphone comes up', 5000);
+  const cue = await evaluate('({ count: window.__tones.length, notes: window.__tones.map(t => t.frequency.value), types: window.__tones.map(t => t.type) })');
+  check('the cue is two notes, a fourth apart, when the mic is live', cue.count === 2 && cue.notes[0] === 660 && cue.notes[1] === 880 && cue.types.every(t => t === 'sine'), JSON.stringify(cue));
+
+  await evaluate('document.getElementById("mic-btn").click()');
+  await sleep(200);
+  await evaluate('window.__tones = []; window.__speaking = true; document.getElementById("mic-btn").click()');
+  await sleep(400);
+  const duringSpeech = await evaluate('window.__tones.length');
+  check('no cue while the examiner is speaking', duringSpeech === 0, String(duringSpeech));
+  await evaluate('window.__speaking = false');
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   if (failures.length) {
