@@ -561,6 +561,7 @@
       ringLive: $('ring-live'),
       ringSummary: $('ring-summary'),
       speakToggle: $('speak-toggle'),
+      voiceHint: $('voice-hint'),
       end: $('end-btn'),
       transcript: $('transcript'),
       status: $('status'),
@@ -596,6 +597,11 @@
         el.speakToggle.disabled = true;
       }
       state.speak = false;
+    } else if (el.voiceHint && NS.voice.phoneChoosesVoice && NS.voice.phoneChoosesVoice()) {
+      /* Android: the page does not get to choose the voice, the phone does. Say
+         so plainly instead of offering a picker that would be ignored. */
+      el.voiceHint.textContent = 'On this phone the reading voice comes from your own text-to-speech settings: Settings, Accessibility, Text-to-speech.';
+      el.voiceHint.hidden = false;
     }
 
     buildRing(el.ringLive, RING_SIZES.small);
