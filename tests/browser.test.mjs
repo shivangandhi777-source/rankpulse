@@ -463,6 +463,85 @@ try {
   check('a failed question route does not stop the marking route', /pseudopodia/i.test(afterQuestionFail.quote), JSON.stringify(afterQuestionFail));
   check('and the student is told the questions fell back', /built-in examiner/i.test(afterQuestionFail.status), JSON.stringify(afterQuestionFail));
 
+  /* the reading voice: Chrome ships only US and UK English, so the order the
+     app picks in decides what a student hears. */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    /* an earlier pass left its own voice stand-in on the window; this pass
+       wants the real code path with a stubbed speechSynthesis instead */
+    try { delete window.RANKPULSE_VOICE; } catch (e) {}
+    window.RANKPULSE_VOICE = undefined;
+    window.__voiceList = [];
+    window.__spoken = null;
+    var Utterance = function (text) { this.text = text; this.voice = null; this.lang = ''; };
+    var stub = {
+      getVoices: function () { return window.__voiceList; },
+      speak: function (u) {
+        window.__spoken = { text: u.text, lang: u.lang, voice: u.voice && u.voice.name, voiceLang: u.voice && u.voice.lang };
+        setTimeout(function () { u.onend && u.onend(); }, 5);
+      },
+      cancel: function () {},
+      onvoiceschanged: null
+    };
+    /* both are getter-only on window, so assignment silently does nothing */
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance, configurable: true, writable: true });
+    Object.defineProperty(window, 'speechSynthesis', { value: stub, configurable: true, writable: true });
+  ` });
+  await send('Page.navigate', { url: URL_BASE + '?voice=' + Date.now() });
+  await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("start-btn")', 'page load for the voice checks');
+
+  async function spokenWith(list, label) {
+    await send('Page.navigate', { url: URL_BASE + '?voice=' + Date.now() });
+    await until('document.readyState === "complete" && !!document.getElementById("start-btn")', 'page load for ' + label);
+    await evaluate(`window.__voiceList = ${JSON.stringify(list)};`);
+    await evaluate('document.getElementById("speak-toggle").checked = true');
+    await evaluate('document.getElementById("start-btn").click()');
+    await until('document.getElementById("question").textContent.length > 10', 'a question, ' + label, 30000);
+    try {
+      await until('window.__spoken !== null', 'the question to be spoken, ' + label, 10000);
+    } catch (e) {
+      console.log('DIAG', label, JSON.stringify(await evaluate(`({
+        spoken: window.__spoken, voices: (window.__voiceList || []).length,
+        synth: typeof window.speechSynthesis,
+        getVoices: typeof ((window.speechSynthesis || {}).getVoices),
+        canSpeak: window.RankPulse && window.RankPulse.voice ? window.RankPulse.voice.canSpeak() : 'no voice',
+        toggle: (document.getElementById('speak-toggle') || {}).checked,
+        q: document.getElementById('question').textContent.slice(0, 40)
+      })`)));
+      throw e;
+    }
+    return evaluate('window.__spoken');
+  }
+
+  const usOnly = await spokenWith([
+    { name: 'Google US English', lang: 'en-US' },
+    { name: 'Google UK English Female', lang: 'en-GB' },
+    { name: 'Google UK English Male', lang: 'en-GB' }
+  ], 'US and UK English');
+  check('with no Indian voice it picks UK English over US', usOnly.voiceLang === 'en-GB', JSON.stringify(usOnly));
+
+  const indian = await spokenWith([
+    { name: 'Google US English', lang: 'en-US' },
+    { name: 'English India', lang: 'en_in' }
+  ], 'an Indian voice written the Android way');
+  check('an Indian voice written en_in is still chosen', /^en[-_]in$/i.test(indian.voiceLang || ''), JSON.stringify(indian));
+
+  const onlyUs = await spokenWith([{ name: 'Google US English', lang: 'en-US' }], 'US English only');
+  check('with only US English it still speaks', onlyUs.voiceLang === 'en-US', JSON.stringify(onlyUs));
+
+  /* on Android the page does not choose the voice, so it says so instead of
+     offering a picker that would be ignored */
+  await send('Emulation.setUserAgentOverride', {
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36'
+  });
+  await send('Page.navigate', { url: URL_BASE + '?android=' + Date.now() });
+  await until('document.readyState === "complete" && !!document.getElementById("start-btn")', 'page load on an Android user agent');
+  const hint = await evaluate(`(() => {
+    const h = document.getElementById('voice-hint');
+    return h ? { hidden: h.hidden, text: h.textContent } : null;
+  })()`);
+  check('on Android the page says the phone chooses the voice', hint && hint.hidden === false && /text-to-speech/i.test(hint.text), JSON.stringify(hint));
+  await send('Emulation.setUserAgentOverride', { userAgent: '' });
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   if (failures.length) {
