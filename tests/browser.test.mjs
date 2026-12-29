@@ -380,7 +380,7 @@ try {
   const clipped = await evaluate(`(() => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    return Array.from(document.querySelectorAll('select')).map((sel) => {
+    return Array.from(document.querySelectorAll('select')).filter((sel) => !sel.hidden && sel.offsetParent !== null).map((sel) => {
       const style = getComputedStyle(sel);
       ctx.font = style.font;
       const text = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
@@ -388,7 +388,7 @@ try {
       return { text, room: Math.round(room), needs: Math.ceil(ctx.measureText(text).width), clipped: ctx.measureText(text).width > room };
     });
   })()`);
-  check('no select clips its longest visible label', clipped.every((s) => !s.clipped), JSON.stringify(clipped));
+  check('no visible select clips its longest label', clipped.every((s) => !s.clipped), JSON.stringify(clipped));
 
   /* the model's mark comes back with nothing it can quote: the panel has to say
      so, and the turn still has to score, from the keywords. The service is
@@ -474,7 +474,7 @@ try {
     window.__spoken = null;
     var Utterance = function (text) { this.text = text; this.voice = null; this.lang = ''; };
     var stub = {
-      getVoices: function () { return window.__voiceList; },
+      getVoices: function () { return (window.__voiceList && window.__voiceList.length) ? window.__voiceList : (window.__initialVoices || []); },
       speak: function (u) {
         window.__spoken = { text: u.text, lang: u.lang, voice: u.voice && u.voice.name, voiceLang: u.voice && u.voice.lang };
         setTimeout(function () { u.onend && u.onend(); }, 5);
@@ -527,6 +527,45 @@ try {
 
   const onlyUs = await spokenWith([{ name: 'Google US English', lang: 'en-US' }], 'US English only');
   check('with only US English it still speaks', onlyUs.voiceLang === 'en-US', JSON.stringify(onlyUs));
+
+  /* the picker: offered only where the page really has a choice */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.__initialVoices = [
+      { name: 'Google US English', lang: 'en-US', voiceURI: 'Google US English' },
+      { name: 'Google UK English Female', lang: 'en-GB', voiceURI: 'Google UK English Female' },
+      { name: 'Google UK English Male', lang: 'en-GB', voiceURI: 'Google UK English Male' }
+    ];
+  ` });
+  await evaluate('window.localStorage.removeItem("rankpulse.voice")');
+  await send('Page.navigate', { url: URL_BASE + '?picker=' + Date.now() });
+  await until('document.readyState === "complete" && !!document.getElementById("start-btn")', 'page load with several voices');
+  const picker = await evaluate(`(() => {
+    const sel = document.getElementById('voice');
+    return {
+      hidden: sel ? sel.hidden : null,
+      labelHidden: (document.getElementById('voice-label') || {}).hidden,
+      hearHidden: (document.getElementById('voice-hear') || {}).hidden,
+      options: sel ? Array.from(sel.options).map(o => o.value) : [],
+      selected: sel ? sel.value : null
+    };
+  })()`);
+  check('with several English voices a picker is offered', picker.hidden === false && picker.options.length === 3, JSON.stringify(picker));
+  check('it starts on the voice the app would have used', picker.selected === 'Google UK English Female', JSON.stringify(picker));
+
+  const picked = await evaluate(`(async () => {
+    const sel = document.getElementById('voice');
+    sel.value = 'Google US English';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 150));
+    return { spoken: window.__spoken, saved: window.localStorage.getItem('rankpulse.voice') };
+  })()`);
+  check('choosing a voice speaks that one', picked.spoken && picked.spoken.voice === 'Google US English', JSON.stringify(picked));
+  check('and the choice is remembered', picked.saved === 'Google US English', JSON.stringify(picked));
+
+  await send('Page.navigate', { url: URL_BASE + '?picker=' + Date.now() });
+  await until('document.readyState === "complete" && !!document.getElementById("start-btn")', 'reload after choosing a voice');
+  const kept = await evaluate('document.getElementById("voice").value');
+  check('the choice survives a reload', kept === 'Google US English', kept);
 
   /* on Android the page does not choose the voice, so it says so instead of
      offering a picker that would be ignored */
