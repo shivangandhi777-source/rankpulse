@@ -97,6 +97,57 @@
     return ranked[0] || null;
   }
 
+  /* The listening cue. A browser will not start audio until the page has had a
+     real tap, so the context is created inside the same press that starts
+     listening, not at load. */
+  var audioCtx = null;
+
+  function ensureAudio() {
+    if (audioCtx) return audioCtx;
+    var AudioCtor = root.AudioContext || root.webkitAudioContext;
+    if (!AudioCtor) return null;
+    try {
+      audioCtx = new AudioCtor();
+    } catch (e) {
+      audioCtx = null;
+    }
+    return audioCtx;
+  }
+
+  /* Two short notes a fourth apart, faded at both ends so there is no click.
+     Never while the examiner is speaking: the cue marks the microphone coming
+     up, and it must not talk over the question. */
+  var CUE_NOTES = [660, 880];
+  var CUE_GAIN = 0.15;
+  var CUE_LENGTH = 0.09;
+  var CUE_GAP = 0.11;
+
+  function playCue() {
+    if (!audioCtx) return false;
+    if (synth && synth.speaking) return false;
+    if (audioCtx.state === 'suspended' && audioCtx.resume) {
+      try { audioCtx.resume(); } catch (e) { /* stays suspended */ }
+    }
+    var now = audioCtx.currentTime;
+    CUE_NOTES.forEach(function (freq, index) {
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      var start = now + index * CUE_GAP;
+      var end = start + CUE_LENGTH;
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(CUE_GAIN, start + 0.01);
+      gain.gain.setValueAtTime(CUE_GAIN, end - 0.01);
+      gain.gain.linearRampToValueAtTime(0, end);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(end + 0.02);
+    });
+    return true;
+  }
+
   var current = null;   // the live recognition object, so stop() can reach it
 
   function realListen(handlers) {
@@ -122,6 +173,15 @@
       finished = true;
       current = null;
       handlers.end && handlers.end();
+    };
+
+    /* inside the press that starts listening: the only moment a browser will
+       let the audio context be created or resumed */
+    ensureAudio();
+
+    rec.onstart = function () {
+      playCue();
+      handlers.start && handlers.start();
     };
 
     rec.onresult = function (event) {
@@ -200,6 +260,9 @@
     },
     chosenVoice: function () {
       return chosen;
+    },
+    cue: function () {
+      return playCue();
     },
     /* On Android the page does not choose the voice: the phone's own
        text-to-speech setting does, and Chrome may ignore a requested voice
