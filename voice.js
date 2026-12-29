@@ -47,11 +47,43 @@
     });
   }
 
+  /* Android reports en_us with an underscore; the spec says en-US. Compare the
+     same way everywhere so one form is not silently skipped. */
+  function normalise(lang) {
+    return String(lang || '').toLowerCase().replace(/_/g, '-');
+  }
+
+  /* The order is deliberate. Chrome itself ships only US and UK English, so a
+     device with no Indian voice would otherwise land on Google US English,
+     which is the voice of the assistant everyone already hears. UK English
+     sounds plainly different, so it comes next. */
+  var PREFERENCE = ['en-in', 'en-gb', 'en-us'];
+
+  function orderVoices(voices) {
+    var english = (voices || []).filter(function (v) { return /^en/i.test(normalise(v.lang)); });
+    var ranked = [];
+    PREFERENCE.forEach(function (want) {
+      english.forEach(function (v) {
+        if (normalise(v.lang) === want && ranked.indexOf(v) === -1) ranked.push(v);
+      });
+    });
+    english.forEach(function (v) {
+      if (ranked.indexOf(v) === -1) ranked.push(v);
+    });
+    return ranked;
+  }
+
+  function allVoices() {
+    try {
+      return (synth && synth.getVoices && synth.getVoices()) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
   function pickVoice() {
-    var voices = (synth && synth.getVoices && synth.getVoices()) || [];
-    var english = voices.filter(function (v) { return /^en/i.test(v.lang || ''); });
-    var indian = english.filter(function (v) { return /en[-_]IN/i.test(v.lang || ''); });
-    return indian[0] || english[0] || null;
+    var ranked = orderVoices(allVoices());
+    return ranked[0] || null;
   }
 
   var current = null;   // the live recognition object, so stop() can reach it
@@ -144,6 +176,20 @@
     stop: function () {
       if (injected) { if (injected.stop) injected.stop(); return; }
       realStop();
+    },
+    /* The English voices in the order the app would use them, best first. The
+       start screen's picker and the tests both read this. */
+    englishVoices: function () {
+      if (injected) return [];
+      return orderVoices(allVoices());
+    },
+    /* On Android the page does not choose the voice: the phone's own
+       text-to-speech setting does, and Chrome may ignore a requested voice
+       anyway. The app says so instead of offering a control that does nothing. */
+    phoneChoosesVoice: function () {
+      if (injected) return false;
+      var ua = (root.navigator && root.navigator.userAgent) || '';
+      return /Android/i.test(ua);
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
