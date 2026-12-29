@@ -59,9 +59,20 @@
      sounds plainly different, so it comes next. */
   var PREFERENCE = ['en-in', 'en-gb', 'en-us'];
 
+  /* A voice the student picked on the start screen, by voiceURI or name. */
+  var chosen = null;
+
+  function matchesChosen(v) {
+    if (!chosen) return false;
+    return v.voiceURI === chosen || v.name === chosen;
+  }
+
   function orderVoices(voices) {
     var english = (voices || []).filter(function (v) { return /^en/i.test(normalise(v.lang)); });
     var ranked = [];
+    english.forEach(function (v) {
+      if (matchesChosen(v)) ranked.push(v);
+    });
     PREFERENCE.forEach(function (want) {
       english.forEach(function (v) {
         if (normalise(v.lang) === want && ranked.indexOf(v) === -1) ranked.push(v);
@@ -182,6 +193,13 @@
     englishVoices: function () {
       if (injected) return [];
       return orderVoices(allVoices());
+    },
+    /* Set the voice the student chose; null goes back to the app's own order. */
+    choose: function (voiceURI) {
+      chosen = voiceURI || null;
+    },
+    chosenVoice: function () {
+      return chosen;
     },
     /* On Android the page does not choose the voice: the phone's own
        text-to-speech setting does, and Chrome may ignore a requested voice
