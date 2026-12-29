@@ -238,6 +238,60 @@
     NS.voice.speak(text);
   }
 
+  var VOICE_KEY = 'rankpulse.voice';
+
+  /* Chrome ships only US and UK English, and the phone decides on Android, so a
+     picker only makes sense where the page really has a choice: two or more
+     English voices on a device that lets the page choose. */
+  function buildVoicePicker() {
+    if (!NS.voice || !NS.voice.englishVoices) return false;
+    if (NS.voice.phoneChoosesVoice && NS.voice.phoneChoosesVoice()) return false;
+    if (!el.voice || !el.voiceLabel) return false;
+    var voices = NS.voice.englishVoices();
+    if (voices.length < 2) return false;
+
+    var saved = null;
+    try { saved = window.localStorage.getItem(VOICE_KEY); } catch (e) { saved = null; }
+
+    voices.forEach(function (v) {
+      var option = document.createElement('option');
+      option.value = v.voiceURI || v.name;
+      option.textContent = v.name + ' · ' + v.lang;
+      el.voice.appendChild(option);
+    });
+
+    var wanted = null;
+    if (saved) {
+      Array.prototype.forEach.call(el.voice.options, function (o) {
+        if (o.value === saved) wanted = saved;
+      });
+    }
+    if (wanted) {
+      el.voice.value = wanted;
+      NS.voice.choose(wanted);
+    } else {
+      el.voice.value = voices[0].voiceURI || voices[0].name;
+    }
+
+    el.voiceLabel.hidden = false;
+    el.voice.hidden = false;
+    if (el.voiceHear) el.voiceHear.hidden = false;
+
+    var sample = 'This is the voice that will read your questions.';
+    el.voice.addEventListener('change', function () {
+      NS.voice.choose(el.voice.value);
+      try { window.localStorage.setItem(VOICE_KEY, el.voice.value); } catch (e) { /* private mode */ }
+      NS.voice.speak(sample);
+    });
+    if (el.voiceHear) {
+      el.voiceHear.addEventListener('click', function () {
+        NS.voice.choose(el.voice.value);
+        NS.voice.speak(sample);
+      });
+    }
+    return true;
+  }
+
   function toggleMic() {
     if (state.listening) {
       if (NS.voice) NS.voice.stop();
@@ -562,6 +616,9 @@
       ringSummary: $('ring-summary'),
       speakToggle: $('speak-toggle'),
       voiceHint: $('voice-hint'),
+      voice: $('voice'),
+      voiceLabel: $('voice-label'),
+      voiceHear: $('voice-hear'),
       end: $('end-btn'),
       transcript: $('transcript'),
       status: $('status'),
@@ -597,6 +654,8 @@
         el.speakToggle.disabled = true;
       }
       state.speak = false;
+    } else if (buildVoicePicker()) {
+      /* the picker is on screen and names the voice in use */
     } else if (el.voiceHint && NS.voice.phoneChoosesVoice && NS.voice.phoneChoosesVoice()) {
       /* Android: the page does not get to choose the voice, the phone does. Say
          so plainly instead of offering a picker that would be ignored. */
