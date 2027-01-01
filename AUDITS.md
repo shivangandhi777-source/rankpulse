@@ -2,7 +2,7 @@
 
 Every feature is built, then audited, then fixed, then pushed. This is the running list: what the audit looked at, what it found, and what was done about it. Bad news is kept in, not tidied away.
 
-Test counts at the last full run: engine 130, browser 95, proxy 16 (plus 68 checks inside the proxy's own suite).
+Test counts at the last full run: engine 130, browser 104, proxy 16 (plus 68 checks inside the proxy's own suite).
 
 ## Weakness panel merge
 
@@ -113,8 +113,21 @@ Asked for by the owner, after his team walked through the app as a Class 10 stud
 The owner's ask: when the app explains a concept it should also draw it, in six to eight seconds, labelled, in the app's own style, with no model and no network.
 
 - Built: `diagrams.js`, six hand-authored SVGs (one per concept in the chapter), moved by CSS keyframes in `styles.css`. No model, no key, no fetch, no image files: the markup is a string in the file, so there is nothing to load and nothing to wait for.
-- Where they appear: on the summary only, weakest concept first, at most three, with a one-line caption. Never beside a live question: a drawing of the answer during a question would be exactly the hint the app refuses to give. The viva screen holds none, and a browser check asserts that.
+- Where they appear: (1) in the viva, in an explanation block under the examiner's words, once the answer is scored and the examiner has moved to another concept; the block says what a full answer carries and draws the concept just answered. (2) On the summary, weakest concept first, at most three, with a caption.
+- Why not during a question: a drawing of the answer while the question it answers is open is exactly the hint this app refuses to give. So the block is held back when the next question is a follow-up on the same concept, and nothing is drawn before the first answer. Browser checks assert all three: nothing before an answer, nothing beside a same-concept follow-up, the drawing under the explanation once the examiner moves on.
 - Labelled from the chapter's own answers: pseudopodia, food vacuole, enzymes; guard cells, stoma, CO₂ in, O₂ out, water vapour out; starch, glucose units, amylase in saliva, sugars (maltose); artery with a thick elastic wall away from the heart, vein with a thin wall and valves back to it; glomerulus filters, useful substances reabsorbed, urine out; xylem, water rises, transpiration pull, roots absorb water.
 - Checked: engine 130, browser 95, proxy 16. New checks: every concept has a drawing, every drawing is an svg with a title and at least four labels and fetches nothing, nothing is built for a concept without one, the summary shows at most three drawings, they are animated in CSS, and an empty session draws nothing rather than a placeholder.
 - Judgement calls, stated rather than hidden: vein blood is drawn slate rather than red so the picture does not claim the blood is oxygenated; the starch drawing shows one cut and says in the caption that the gut finishes the job; the kidney drawing names the glomerulus and reabsorption but does not invent pressures or molecules it cannot show.
 - Not measured: how the movement reads on a real phone at arm's length. The stills were checked at 390 px and at laptop width; motion needs a device.
+
+## Drawings, second pass (2 Jan 2027)
+
+After the owner looked at them: the drawing belongs at the explanation, not only on the summary, and the amoeba was the weakest of the six.
+
+- Moved: the drawing now appears in the viva's explanation block, under the examiner's words, as soon as the answer is scored and the examiner has moved to another concept. The summary drawings stay.
+- Held back, on purpose: while a follow-up on the same concept is on screen the block waits, because the picture is the answer. Nothing is drawn before the first answer.
+- Amoeba redrawn: the food is never shown loose outside the cell. The vacuole and the food inside it travel together, the pseudopodia are drawn as arms that are always reaching, and the labels are food vacuole, pseudopodia, nucleus and cytoplasm, each true at any frame.
+- Leaf: the stoma stays open all cycle (the guards only breathe a pixel), so a still always shows a pore with carbon dioxide going in and oxygen and water vapour coming out.
+- Kidney: the capsule is drawn as a cup the tubule leaves from, not a closed circle, with a fuller glomerulus inside it.
+- Checked: engine 130, browser 104, proxy 16. New checks: nothing is explained before an answer; a same-concept follow-up does not draw; the drawing appears under the explanation once the examiner moves on, with its labels and its movement; nothing from a finished session is visible on the start screen; the chapter still defaults to Life Processes, Class 10.
+- The team's markup point, checked on the live page: the summary, the patch, the drawings and the explanation are all `hidden` until their state exists, and `[hidden]` now beats every author `display` rule. A browser check asserts none of them is visible before a session starts or after one ends.

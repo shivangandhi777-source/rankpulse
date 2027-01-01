@@ -62,7 +62,7 @@ Nothing to set up: the questions come from a small shared service that holds one
 - A score ring: the session score forms as you answer, top right of the viva, and lands big on the summary. It is the same figure as the grip line, from the same scorecard.
 - Reads each question out loud, and hears the answer: press "Answer out loud", speak, and the words land in the answer box, editable, waiting for Send answer. Nothing is sent on its own, so a misheard word is fixed before it is scored. A switch turns the reading out loud off.
 - Skip: a question you cannot answer moves on without being scored. The concept stays unasked, not thin, and the panel says so.
-- Drawn concepts: on the summary, each concept you reached gets a short animated diagram, labelled, weakest first. Six of them, hand-drawn in SVG: no model, no key, no network, eight seconds, looping. They never appear beside a live question: a picture of the answer mid-question would be the hint this app refuses to give.
+- Drawn concepts: once an answer is scored and the examiner moves on, the concept just answered is explained under the question, with its drawing. The summary repeats them, weakest first. Six of them, hand-drawn in SVG: no model, no key, no network, eight seconds, looping. Nothing is drawn while the question it answers is still open, and a follow-up on the same concept keeps the drawing back: a picture of the answer mid-question would be the hint this app refuses to give.
 - Typing still works everywhere, and a browser with no microphone gets no microphone button.
 
 ## What does not work yet

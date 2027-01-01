@@ -26,6 +26,8 @@
     session: 0,        // bumped whenever a session starts, ends or restarts
     speak: true,       // read the questions out loud
     listening: false,
+    lastAnswered: null,   // the concept the last answer was about
+    explained: null,      // the concept whose drawing is on screen
     patchDays: 7       // the patch length the student last chose
   };
 
@@ -373,6 +375,8 @@
       if (note) setStatus(note, 'warn');
       else if (state.useModel) setStatus('Using the model.');
       if (!turn || turn.done) return endSession();
+      if (state.lastAnswered && !sameConcept(turn, state.lastAnswered)) showExplanation(state.lastAnswered);
+      else hideExplanation();
       state.turn = turn;
       renderQuestion(turn);
       renderTranscript();
@@ -425,6 +429,8 @@
     state.questions = 0;
     state.pushbacks = 0;
     state.asked = 0;
+    state.lastAnswered = null;
+    hideExplanation();
     el.transcript.innerHTML = '';
     buildPanel(el.panel, state.scorecard);
     buildRing(el.ringLive, RING_SIZES.small);
@@ -497,6 +503,9 @@
     state.questions += 1;
     if (turn.kind === 'pushback') state.pushbacks += 1;
 
+    var entry = state.scorecard ? state.scorecard.find(turn.conceptId || turn.concept) : null;
+    state.lastAnswered = entry ? { id: entry.id, concept: entry.concept, ideas: entry.ideas } : null;
+
     scoreAnswer(turn, answer, session);
     nextTurn();
   }
@@ -563,6 +572,42 @@
       chip.classList.toggle('is-on', Number(chip.dataset.days) === length);
     });
     if (state.scorecard) renderPatch(state.scorecard.summary());
+  }
+
+  /* ---------- the explanation after an answer ---------- */
+
+  function ideaList(ideas) {
+    var words = (ideas || []).filter(Boolean);
+    if (words.length < 2) return words.join('');
+    return words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1];
+  }
+
+  function hideExplanation() {
+    if (!el.explain) return;
+    el.explain.hidden = true;
+    state.explained = null;
+  }
+
+  /* The drawing goes with the explanation, which comes after the answer is
+     scored and the examiner has moved to another concept. While a follow-up on
+     the same concept is on screen, the card waits: the picture is the answer. */
+  function showExplanation(entry) {
+    if (!el.explain || !entry) return hideExplanation();
+    var svg = NS.Diagrams && NS.Diagrams.has(entry.id) ? NS.Diagrams.build(entry.id) : null;
+    if (!svg) return hideExplanation();
+    if (state.explained === entry.id) return;
+    el.explainConcept.textContent = entry.concept;
+    el.explainIdeas.textContent = 'A full answer carries ' + ideaList(entry.ideas) + '.';
+    el.explainDrawn.innerHTML = '';
+    el.explainDrawn.appendChild(svg);
+    el.explain.hidden = false;
+    state.explained = entry.id;
+  }
+
+  function sameConcept(turn, entry) {
+    if (!turn || !entry) return false;
+    if (turn.conceptId && entry.id) return turn.conceptId === entry.id;
+    return String(turn.concept || '').toLowerCase() === String(entry.concept || '').toLowerCase();
   }
 
   /* ---------- the drawings ---------- */
@@ -677,6 +722,8 @@
     state.questions = 0;
     state.pushbacks = 0;
     state.asked = 0;
+    state.lastAnswered = null;
+    hideExplanation();
     show('start-screen');
     setStatus('');
   }
@@ -701,6 +748,10 @@
       patchPlan: $('patch-plan'),
       drawn: $('drawn'),
       drawnList: $('drawn-list'),
+      explain: $('explain'),
+      explainConcept: $('explain-concept'),
+      explainDrawn: $('explain-drawn'),
+      explainIdeas: $('explain-ideas'),
       ringLive: $('ring-live'),
       ringSummary: $('ring-summary'),
       speakToggle: $('speak-toggle'),

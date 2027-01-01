@@ -42,30 +42,25 @@
   var AMOEBA =
     /* the cell, its nucleus, and the two arms reaching round the food */
     '<path class="dg-cell" d="M56 100 C54 66 88 46 124 48 C160 50 186 62 194 88 C202 116 180 146 142 148 C100 150 58 138 56 100 Z"/>' +
-    '<circle class="dg-nucleus" cx="108" cy="118" r="11"/>' +
-    '<path class="dg-line dg-arm dg-arm-top" d="M190 84 C212 70 236 70 250 84"/>' +
-    '<path class="dg-line dg-arm dg-arm-bottom" d="M190 112 C212 126 236 126 250 112"/>' +
-    /* the food particle, carried inside and then digested */
-    '<g class="dg-food">' +
-      '<g class="dg-eaten">' +
-        '<circle class="dg-food-body" cx="252" cy="98" r="12"/>' +
-      '</g>' +
+    '<circle class="dg-nucleus" cx="104" cy="120" r="11"/>' +
+    '<path class="dg-line dg-arm dg-arm-top" d="M186 78 C200 66 218 68 226 80"/>' +
+    '<path class="dg-line dg-arm dg-arm-bottom" d="M186 118 C200 130 218 128 226 116"/>' +
+    /* the food, already inside its vacuole: the pair travels together, so the
+       particle is never drawn outside the cell while the caption says it is in */
+    '<g class="dg-vac">' +
+      '<circle class="dg-vacuole" cx="180" cy="98" r="20"/>' +
+      '<circle class="dg-food-body" cx="180" cy="98" r="10"/>' +
+      '<circle class="dg-enz dg-n1" cx="171" cy="91" r="2.6"/>' +
+      '<circle class="dg-enz dg-n2" cx="188" cy="94" r="2.6"/>' +
+      '<circle class="dg-enz dg-n3" cx="180" cy="107" r="2.6"/>' +
     '</g>' +
-    /* the vacuole that forms round it, and the enzymes in it */
-    '<circle class="dg-vacuole" cx="140" cy="100" r="23"/>' +
-    '<g class="dg-enzymes">' +
-      '<circle class="dg-enz dg-n1" cx="130" cy="92" r="2.6"/>' +
-      '<circle class="dg-enz dg-n2" cx="150" cy="96" r="2.6"/>' +
-      '<circle class="dg-enz dg-n3" cx="140" cy="110" r="2.6"/>' +
-    '</g>' +
-    '<g class="dg-vacuole-label">' + label(44, 38, 'food vacuole') + '<path class="dg-leader" d="M96 42 L122 78"/></g>' +
-    '<g class="dg-food-label">' + label(210, 40, 'food particle') + '<path class="dg-leader" d="M246 44 L252 84"/></g>' +
-    label(204, 166, 'pseudopodia') +
-    '<path class="dg-leader" d="M220 158 L226 120"/>' +
-    label(34, 146, 'nucleus') +
-    '<path class="dg-leader" d="M74 142 L96 124"/>' +
-    label(150, 190, 'enzymes digest it') +
-    '<path class="dg-leader" d="M154 184 L146 126"/>';
+    label(112, 40, 'food vacuole') +
+    label(196, 156, 'pseudopodia') +
+    '<path class="dg-leader" d="M214 148 L216 132"/>' +
+    label(36, 148, 'nucleus') +
+    '<path class="dg-leader" d="M74 144 L94 126"/>' +
+    label(126, 186, 'cytoplasm') +
+    '<path class="dg-leader" d="M150 178 L140 128"/>';
 
   /* ---------- 2. Gas exchange in a leaf ---------- */
 
@@ -76,8 +71,8 @@
     '<path class="dg-line" d="M40 132 H142"/>' +
     '<path class="dg-line" d="M178 132 H280"/>' +
     /* the two guard cells that open and close the pore */
-    '<ellipse class="dg-guard dg-guard-left" cx="151" cy="132" rx="7.5" ry="11"/>' +
-    '<ellipse class="dg-guard dg-guard-right" cx="169" cy="132" rx="7.5" ry="11"/>' +
+    '<ellipse class="dg-guard dg-guard-left" cx="149" cy="132" rx="7.5" ry="11"/>' +
+    '<ellipse class="dg-guard dg-guard-right" cx="171" cy="132" rx="7.5" ry="11"/>' +
     /* carbon dioxide in, oxygen and water vapour out */
     dots('dg-dot dg-in', [[150, 92], [160, 108], [170, 88]], 4) +
     dots('dg-dot dg-o2', [[120, 70], [96, 96]], 4) +
@@ -153,9 +148,10 @@
   var KIDNEY =
     /* blood arriving at the glomerulus, which sits in the cup of the capsule */
     '<path class="dg-line" d="M16 64 H74"/>' +
-    '<circle class="dg-capsule" cx="104" cy="72" r="28"/>' +
-    '<path class="dg-tangle" d="M92 60 C112 52 122 66 108 74 C94 82 84 70 96 62"/>' +
-    '<path class="dg-tangle" d="M96 82 C114 84 118 66 102 66"/>' +
+    '<path class="dg-capsule" d="M104 44 A28 28 0 1 0 130 88"/>' +
+    '<path class="dg-tangle" d="M92 58 C114 48 124 66 108 76 C92 86 80 70 94 60"/>' +
+    '<path class="dg-tangle" d="M96 84 C116 88 120 64 102 64"/>' +
+    '<path class="dg-tangle" d="M110 52 C126 60 120 82 104 78"/>' +
     /* the tubule, taking the filtrate away */
     '<path class="dg-line dg-tubule" d="M128 88 C152 104 154 128 180 132 C206 136 208 112 234 114 C256 116 260 136 292 138"/>' +
     /* a vessel alongside it, taking the useful substances back */

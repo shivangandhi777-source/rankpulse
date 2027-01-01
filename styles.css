@@ -288,6 +288,30 @@ button {
 }
 
 .status[data-tone="warn"] { color: var(--thin-ink); }
+
+/* ---------- the explanation after an answer ---------- */
+
+.explain {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.explain-concept {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.explain-drawn { margin-top: 10px; }
+
+.explain-drawn .dg { background: var(--canvas); }
+
+.explain-ideas {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  margin: 10px 0 0;
+}
 .status[data-tone="live"] { color: var(--pulse); }
 
 .transcript {
@@ -873,51 +897,22 @@ button {
   animation-iteration-count: infinite;
 }
 
-.dg-arm { animation-name: dg-draw; stroke-dasharray: 42; }
-@keyframes dg-draw {
-  0% { stroke-dashoffset: 10; }
-  16%, 90% { stroke-dashoffset: 0; }
-  100% { stroke-dashoffset: 10; }
+.dg-arm { animation-name: dg-close-in; }
+@keyframes dg-close-in {
+  0% { transform: translate(3px, 0); }
+  30%, 84% { transform: translate(0, 0); }
+  100% { transform: translate(3px, 0); }
 }
 
-.dg-food {
-  animation-name: dg-swallow;
-  transform: translate(-112px, 2px);
-}
-@keyframes dg-swallow {
-  0%, 26% { transform: translate(0, 0); }
-  44%, 100% { transform: translate(-112px, 2px); }
-}
-
-.dg-eaten {
-  animation-name: dg-digest;
-  transform-origin: 140px 100px;
-}
-@keyframes dg-digest {
-  0%, 56% { transform: scale(1); }
-  82%, 100% { transform: scale(0.45); }
-}
-
-.dg-vacuole {
-  animation-name: dg-vacuole-in;
-  transform-origin: 140px 100px;
-}
-@keyframes dg-vacuole-in {
-  0%, 40% { opacity: 0; transform: scale(0.7); }
-  48%, 100% { opacity: 1; transform: scale(1); }
+/* The vacuole and the food inside it move as one, so the food is never shown
+   loose outside the cell while the caption says it is enclosed. */
+.dg-vac { animation-name: dg-draw-in; }
+@keyframes dg-draw-in {
+  0%, 18% { transform: translate(0, 0); }
+  62%, 100% { transform: translate(-40px, 2px); }
 }
 
 .dg-enz { animation-name: dg-appear; }
-.dg-vacuole-label { animation-name: dg-vacuole-label; }
-.dg-food-label { animation-name: dg-food-label; }
-@keyframes dg-vacuole-label {
-  0%, 40% { opacity: 0; }
-  50%, 100% { opacity: 1; }
-}
-@keyframes dg-food-label {
-  0%, 24% { opacity: 1; }
-  34%, 100% { opacity: 0; }
-}
 .dg-enz.dg-n2 { animation-delay: 0.25s; }
 .dg-enz.dg-n3 { animation-delay: 0.5s; }
 @keyframes dg-appear {
@@ -925,17 +920,15 @@ button {
   58%, 100% { opacity: 1; }
 }
 
-.dg-guard-left { animation-name: dg-open-left; }
-.dg-guard-right { animation-name: dg-open-right; }
-@keyframes dg-open-left {
-  0%, 8% { transform: translate(5px, 0); }
-  22%, 90% { transform: translate(0, 0); }
-  100% { transform: translate(5px, 0); }
+.dg-guard-left { animation-name: dg-breathe-left; }
+.dg-guard-right { animation-name: dg-breathe-right; }
+@keyframes dg-breathe-left {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-1.2px, 0); }
 }
-@keyframes dg-open-right {
-  0%, 8% { transform: translate(-5px, 0); }
-  22%, 90% { transform: translate(0, 0); }
-  100% { transform: translate(-5px, 0); }
+@keyframes dg-breathe-right {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(1.2px, 0); }
 }
 
 .dg-in { animation-name: dg-diffuse-in; }
