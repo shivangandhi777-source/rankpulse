@@ -875,9 +875,9 @@ button {
 
 .dg-arm { animation-name: dg-draw; stroke-dasharray: 42; }
 @keyframes dg-draw {
-  0% { stroke-dashoffset: 26; }
-  18%, 90% { stroke-dashoffset: 0; }
-  100% { stroke-dashoffset: 26; }
+  0% { stroke-dashoffset: 10; }
+  16%, 90% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 10; }
 }
 
 .dg-food {
