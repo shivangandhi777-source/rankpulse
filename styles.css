@@ -24,6 +24,7 @@
   --ink-faint: #8a8f99;   /* the em dash, timestamps */
   --action: #181a1f;      /* solid ink button */
   --pulse: #2563eb;       /* live mic, listening */
+  --focus: rgba(20, 21, 24, 0.1);
 
   --thin: #dc2626;
   --thin-ink: #b91c1c;
@@ -36,9 +37,16 @@
   --solid-tint: #f0fdf4;
   --unasked: #d1d5db;
 
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Two faces, self-hosted in fonts.css: a book serif for the words that are
+     read, a plain grotesque for the words that are labels. Both are OFL, both
+     are subset to Latin, and neither goes above 600: nothing here is bolder.
+     The mono stack survives only for figures that must not shift. */
+  --serif: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif;
+  --sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* The voice dot, and on slate the orb that replaces it. */
+  --orb: #9aa0a6;
 
   --paper: 0 1px 2px rgba(20, 21, 24, 0.05), 0 10px 24px rgba(20, 21, 24, 0.04);
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -68,7 +76,7 @@ html, body {
 
 .mark {
   font-family: var(--serif);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
   font-size: 22px;
 }
@@ -101,7 +109,7 @@ h1 {
   line-height: 1.14;
   letter-spacing: -0.02em;
   margin: 0 0 10px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 h2 {
@@ -155,12 +163,16 @@ textarea {
   font-size: 16px;
 }
 
+/* The app moves focus into the answer box on every question, so this ring is on
+   screen most of the time: it is a soft halo round the border rather than a
+   hard rectangle, which was reading as a selection box on the whole answer. */
 select:focus,
 input:focus,
 textarea:focus {
-  outline: 2px solid var(--pulse);
+  outline: 2px solid transparent;   /* kept for high-contrast mode */
   outline-offset: 1px;
-  border-color: var(--pulse);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--focus);
 }
 
 /* A long chapter name must not be cut off at the right edge by the arrow. */
@@ -171,6 +183,7 @@ select {
 
 @media (max-width: 520px) {
   select { font-size: 15px; }
+
 }
 
 textarea {
@@ -230,10 +243,11 @@ button {
 }
 
 .counter {
-  font-family: var(--mono);
+  font-family: var(--sans);
+  font-weight: 600;
   color: var(--ink-muted);
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -258,9 +272,10 @@ button {
 .question[data-kind="pushback"]::before {
   content: "Follow-up";
   display: inline-block;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--mid-ink);
   background: var(--mid-tint);
@@ -341,6 +356,10 @@ button {
 }
 
 .foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   text-align: center;
   /* Its own grey: the faint ink measures 2.97:1 on the paper colour, under the
      4.5:1 AA wants at this size. This one measures 4.6:1. */
@@ -348,6 +367,33 @@ button {
   font-size: 11.5px;
   padding: 0 20px 32px;
   letter-spacing: 0.02em;
+}
+
+/* The look switch: a decision this page is asking for, so it is on the page. */
+.look-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.look-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.look-btn[aria-pressed="true"] {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--surface);
+  font-weight: 600;
 }
 
 @media (min-width: 640px) {
@@ -375,9 +421,10 @@ button {
 }
 
 .panel-title {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.085em;
   text-transform: uppercase;
   color: var(--ink-muted);
 }
@@ -386,7 +433,7 @@ button {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -404,7 +451,7 @@ button {
 
 .concept {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.55fr) 86px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.55fr) 92px;
   align-items: center;
   gap: 10px;
   padding: 4px 0;
@@ -435,9 +482,9 @@ button {
 }
 
 .concept-state {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.01em;
   color: var(--ink-faint);
   text-align: right;
 }
@@ -473,9 +520,12 @@ button {
      wrapping onto two, which reads cramped next to the ring. */
   .viva-head { gap: 8px; }
   .counter {
-    font-size: 10.5px;
-    letter-spacing: 0.03em;
+    font-size: 12px;
+    letter-spacing: 0.02em;
     white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .viva-right { gap: 8px; flex: 0 0 auto; }
   #end-btn { white-space: nowrap; padding: 7px 10px; font-size: 12.5px; }
@@ -509,7 +559,7 @@ button {
 
 .ring-track {
   fill: none;
-  stroke: var(--line-soft);
+  stroke: #e5e1d6;
   stroke-width: 6;
 }
 
@@ -518,7 +568,7 @@ button {
   stroke: var(--ink);
   stroke-width: 6;
   stroke-linecap: round;
-  transition: stroke-dashoffset 250ms var(--ease), stroke 250ms var(--ease);
+  transition: stroke-dashoffset 700ms var(--ease), stroke 400ms var(--ease);
 }
 
 .ring-label {
@@ -527,13 +577,13 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 
-.ring-sm .ring-label { font-size: 10px; color: var(--ink-muted); }
-.ring-lg .ring-label { font-size: 24px; font-weight: 600; color: var(--ink); }
+.ring-sm .ring-label { font-size: 11px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink-muted); }
+.ring-lg .ring-label { font-size: 26px; font-weight: 600; color: var(--ink); }
 
 .ring[data-tone="good"] .ring-fill { stroke: var(--solid); }
 .ring[data-tone="mid"] .ring-fill { stroke: var(--mid); }
@@ -575,9 +625,8 @@ button {
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 6px 14px;
-  font-size: 12.5px;
-  font-family: var(--mono);
-  letter-spacing: 0.02em;
+  font-size: 13px;
+  letter-spacing: 0.01em;
 }
 
 .chip:hover { border-color: var(--ink-faint); color: var(--ink); }
@@ -612,9 +661,10 @@ button {
 .patch-day:first-child { border-top: none; }
 
 .patch-day-no {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-muted);
   padding-top: 3px;
@@ -659,11 +709,12 @@ button {
 
 .mic::before {
   content: "";
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: var(--ink-faint);
-  opacity: 0.8;
+  background: var(--orb);
+  opacity: 0.85;
+  transition: background 250ms var(--ease), opacity 250ms var(--ease);
 }
 
 .mic.listening {
@@ -677,7 +728,6 @@ button {
   opacity: 1;
   animation: pulse 1.4s var(--ease) infinite;
 }
-
 /* The ring that says "I am listening", drawn with a box-shadow so it costs one
    paint and no layout. */
 .mic.listening {
@@ -1026,3 +1076,89 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .dg-svg * { animation: none; }
 }
+
+/* ---------- the concept panel before anything is asked ----------
+ *
+ * The panel used to open with every concept in the chapter as an empty grey
+ * row: five of six bars saying nothing, 323 of 844 pixels on a phone. It now
+ * appears when the examiner reaches the first concept, and until then one line
+ * says what the space is for. app.js owns the toggling; this is only the look.
+ */
+
+.panel-empty {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin: 6px 0 18px;
+}
+
+/* ---------- the voice is the action on a touch screen ----------
+ *
+ * The viva is a spoken exam: on a phone the microphone is the primary button
+ * and the keyboard is the fallback. On a laptop with a mouse the order stays
+ * as it was, because typing is how people use a keyboard.
+ */
+
+@media (hover: none) and (pointer: coarse) {
+  .row { gap: 10px; }
+
+  #mic-btn {
+    order: -1;
+    flex: 1 0 100%;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 18px;
+    font-size: 16.5px;
+    font-weight: 600;
+    background: var(--action);
+    border-color: var(--action);
+    color: #ffffff;
+    --orb: #ffffff;
+  }
+
+  #mic-btn::before {
+    width: 11px;
+    height: 11px;
+    opacity: 1;
+  }
+
+  #mic-btn.listening {
+    background: var(--surface);
+    border-color: var(--pulse);
+    color: var(--ink);
+  }
+
+  #mic-btn.listening::before { background: var(--pulse); }
+
+  #send-btn {
+    order: 2;
+    margin-top: 0;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 400;
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink-muted);
+  }
+
+  #send-btn:hover { color: var(--ink); border-color: var(--ink-faint); }
+
+  #skip-btn { order: 3; }
+
+  /* The status line belongs under the buttons, not wedged between them. */
+  .row .status { order: 4; flex: 1 1 100%; }
+}
+
+/* On a phone the conversation log scrolls with the page. Its own 42vh box
+   clipped the first line of the oldest turn in half, which reads as a rendering
+   fault rather than as "there is more above". This has to come after the rule
+   it undoes, which is why it lives here. */
+@media (max-width: 520px) {
+  .transcript {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* An empty log is not a divider: on the first question there is nothing to
+   separate the answer from. */
+.transcript:empty { display: none; }

@@ -98,6 +98,9 @@
       row.className = 'concept';
       row.dataset.conceptId = entry.id;
       row.setAttribute('role', 'listitem');
+      /* A concept the examiner has not reached is not a row of nothing: it is
+         simply not on the panel yet. */
+      row.hidden = entry.status === 'unasked';
 
       var name = document.createElement('span');
       name.className = 'concept-name';
@@ -134,6 +137,7 @@
       if (!row) return;
       var fill = row.querySelector('.concept-fill');
       var label = row.querySelector('.concept-state');
+      row.hidden = entry.status === 'unasked';
       // An attempted concept always shows something: a 0% bar would say nothing
       // at all, and the point of the panel is to be read at a glance.
       var width = entry.status === 'unasked' ? 0 : Math.max(6, Math.round((entry.best || 0) * 100));
@@ -174,11 +178,27 @@
         }
       }
     });
+
+    syncPanel(container);
+  }
+
+  /* The panel is only as tall as what has been asked. Until the examiner
+     reaches a concept there is no panel at all, just the line that says where
+     it will be; on the summary, a session with no answers shows no panel. */
+  function syncPanel(container) {
+    var any = Boolean(container.querySelector('.concept:not([hidden])'));
+    if (container === el.panel) {
+      if (el.panelCard) el.panelCard.hidden = !any;
+      if (el.panelEmpty) el.panelEmpty.hidden = any;
+    } else if (container === el.summaryPanel) {
+      container.hidden = !any;
+      if (el.summaryPanelHead) el.summaryPanelHead.hidden = !any;
+    }
   }
 
   /* ---------- the score ring ---------- */
 
-  var RING_SIZES = { small: 50, large: 92 };
+  var RING_SIZES = { small: 54, large: 92 };
 
   function buildRing(host, size) {
     if (!host) return;
@@ -736,6 +756,9 @@
       model: $('model'),
       start: $('start-btn'),
       panel: $('panel'),
+      panelCard: $('panel-card'),
+      panelEmpty: $('panel-empty'),
+      summaryPanelHead: $('summary-panel-head'),
       question: $('question'),
       counter: $('counter'),
       answer: $('answer'),

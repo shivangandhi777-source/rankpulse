@@ -1,0 +1,91 @@
+/* RankPulse - the faces, self-hosted.
+ *
+ * Two families, two weights each, nothing else. Both are free for commercial
+ * use (SIL Open Font License), both are subset to Latin and general
+ * punctuation, and both live in this repo as woff2, so the page never asks a
+ * CDN for a font and never falls back to the system serif.
+ *
+ *   Newsreader     display: the logo, the headline, every question
+ *   Public Sans    everything read as a label, a control or a number
+ *
+ * The other two pairs in this file are the candidates for the look decision.
+ * They are on this branch only; the pair that loses goes when the pick is made.
+ *
+ *   Literata + Karla           a book face with a warmer grotesque beside it
+ *   Spectral + Source Sans 3   quieter, lower contrast, more print-like
+ */
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("fonts/newsreader.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("fonts/publicsans.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Literata";
+  src: url("fonts/literata.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Karla";
+  src: url("fonts/karla.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spectral";
+  src: url("fonts/spectral-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spectral";
+  src: url("fonts/spectral-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("fonts/sourcesans.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* The default pair is Newsreader + Public Sans, set in styles.css. These two
+   rules exist so a candidate can be rendered on the real page from the URL:
+   ?font=literata or ?font=spectral. */
+
+html[data-font="newsreader"] {
+  --serif: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif;
+  --sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html[data-font="literata"] {
+  --serif: "Literata", "Iowan Old Style", Palatino, Georgia, serif;
+  --sans: "Karla", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html[data-font="spectral"] {
+  --serif: "Spectral", "Iowan Old Style", Palatino, Georgia, serif;
+  --sans: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}

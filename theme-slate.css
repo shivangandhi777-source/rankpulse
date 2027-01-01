@@ -1,0 +1,214 @@
+/* RankPulse - the slate look.
+ *
+ * Same page, same controls, same behaviour: this file only repaints it. Every
+ * rule is scoped to html[data-look="slate"], so the paper look in styles.css is
+ * untouched and the two can be compared side by side from the footer.
+ *
+ * The idea: a room at night rather than a console. Warm ink on a slate that is
+ * grey, not blue; one warm light for the voice, and no glow anywhere else. The
+ * ring still carries the meaning through colour plus the number in the middle,
+ * so nothing depends on the glow being seen.
+ */
+
+html[data-look="slate"] {
+  --canvas: #1a1c1e;
+  --surface: #222528;
+  --line: #343a3e;
+  --line-soft: #2b3033;
+  --ink: #e9e6de;
+  --ink-muted: #a8aeb4;
+  --ink-faint: #7d858c;
+  --action: #e9e6de;
+  --on-action: #17191b;
+  --pulse: #e7c48c;
+
+  --thin: #e8796e;
+  --thin-ink: #f2a79e;
+  --thin-tint: rgba(232, 121, 110, 0.14);
+  --mid: #e0a75a;
+  --mid-ink: #efc890;
+  --mid-tint: rgba(224, 167, 90, 0.15);
+  --solid: #7fbe8b;
+  --solid-ink: #a9d7b2;
+  --solid-tint: rgba(127, 190, 139, 0.15);
+  --unasked: #454c52;
+  --focus: rgba(233, 230, 222, 0.12);
+
+  --paper: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 34px rgba(0, 0, 0, 0.34);
+
+  color-scheme: dark;
+}
+
+html[data-look="slate"] body {
+  background-color: var(--canvas);
+  background-image: radial-gradient(
+    900px 460px at 50% -14%,
+    rgba(231, 196, 140, 0.085),
+    rgba(231, 196, 140, 0) 62%
+  );
+  background-repeat: no-repeat;
+}
+
+html[data-look="slate"] .tag { color: var(--ink-muted); }
+
+/* ---------- surfaces ---------- */
+
+html[data-look="slate"] .card,
+html[data-look="slate"] .panel { background: var(--surface); }
+
+html[data-look="slate"] .keybox { background: #1c1f21; }
+
+html[data-look="slate"] select,
+html[data-look="slate"] input,
+html[data-look="slate"] textarea {
+  background: #1c1f21;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-look="slate"] ::placeholder { color: #717a80; }
+
+html[data-look="slate"] .primary { color: var(--on-action); }
+
+html[data-look="slate"] .primary:hover { background: #f5f2ea; }
+
+html[data-look="slate"] .ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-muted);
+}
+
+html[data-look="slate"] .ghost:hover {
+  border-color: var(--ink-faint);
+  color: var(--ink);
+}
+
+html[data-look="slate"] .chip { background: transparent; }
+
+html[data-look="slate"] .chip.is-on {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+}
+
+html[data-look="slate"] .foot { color: #8b9399; }
+
+html[data-look="slate"] .status[data-tone="live"] { color: var(--pulse); }
+
+/* ---------- the score ring ---------- */
+
+html[data-look="slate"] .ring-track { stroke: #31373b; }
+
+html[data-look="slate"] .ring-fill {
+  stroke: var(--ink);
+  transition: stroke-dashoffset 700ms var(--ease), stroke 400ms var(--ease);
+}
+
+html[data-look="slate"] .ring[data-tone="good"] .ring-fill {
+  filter: drop-shadow(0 0 7px rgba(127, 190, 139, 0.45));
+}
+html[data-look="slate"] .ring[data-tone="mid"] .ring-fill {
+  filter: drop-shadow(0 0 7px rgba(224, 167, 90, 0.45));
+}
+html[data-look="slate"] .ring[data-tone="low"] .ring-fill {
+  filter: drop-shadow(0 0 7px rgba(232, 121, 110, 0.4));
+}
+
+html[data-look="slate"] .ring-label { color: var(--ink); }
+html[data-look="slate"] .ring-sm .ring-label { color: var(--ink-muted); }
+
+/* ---------- the listening orb ----------
+ *
+ * The dot in the voice button becomes the orb: a warm core with its own light,
+ * asleep until the microphone is open and then breathing. It sits inside the
+ * button it belongs to, so the light is never somewhere the tap is not.
+ */
+
+html[data-look="slate"] .mic { --orb: radial-gradient(
+  circle at 36% 32%,
+  #fff8ea 0%,
+  #f2d6a8 38%,
+  #e7c48c 60%,
+  rgba(231, 196, 140, 0.22) 80%,
+  rgba(231, 196, 140, 0) 100%
+); }
+
+html[data-look="slate"] .mic::before {
+  width: 22px;
+  height: 22px;
+  opacity: 0.8;
+  background: var(--orb);
+  box-shadow: 0 0 15px rgba(231, 196, 140, 0.34);
+  transition: opacity 300ms var(--ease), box-shadow 400ms var(--ease);
+}
+
+html[data-look="slate"] .mic.listening {
+  background: rgba(231, 196, 140, 0.1);
+  border-color: rgba(231, 196, 140, 0.55);
+  color: #f7ebd6;
+  animation: orb-halo 2.6s ease-in-out infinite;
+}
+
+html[data-look="slate"] .mic.listening::before {
+  opacity: 1;
+  background: var(--orb);
+  animation: orb-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes orb-breathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(231, 196, 140, 0.32); }
+  50% { transform: scale(1.13); box-shadow: 0 0 26px rgba(231, 196, 140, 0.62); }
+}
+
+@keyframes orb-halo {
+  0% { box-shadow: 0 0 0 0 rgba(231, 196, 140, 0.3); }
+  60% { box-shadow: 0 0 0 10px rgba(231, 196, 140, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(231, 196, 140, 0); }
+}
+
+/* The voice button is the primary action on a touch screen, so on slate it is
+   the one warm control on the page rather than a second light panel. */
+html[data-look="slate"] #mic-btn {
+  --orb: radial-gradient(
+    circle at 36% 32%,
+    #fff8ea 0%,
+    #f2d6a8 38%,
+    #e7c48c 60%,
+    rgba(231, 196, 140, 0.22) 80%,
+    rgba(231, 196, 140, 0) 100%
+  );
+  background: rgba(231, 196, 140, 0.12);
+  border-color: rgba(231, 196, 140, 0.6);
+  color: #f7ebd6;
+}
+
+html[data-look="slate"] #mic-btn::before {
+  width: 26px;
+  height: 26px;
+}
+
+html[data-look="slate"] #mic-btn.listening {
+  background: rgba(231, 196, 140, 0.2);
+  border-color: rgba(231, 196, 140, 0.85);
+  color: #fdf4e3;
+}
+
+/* ---------- the drawn concepts, repainted for a dark page ---------- */
+
+html[data-look="slate"] .dg { background: #1e2124; }
+
+html[data-look="slate"] .dg-cell { fill: #2b3134; }
+html[data-look="slate"] .dg-fill { fill: #262b2d; }
+html[data-look="slate"] .dg-capsule { fill: #262b2d; }
+html[data-look="slate"] .dg-guard { fill: #2c3a2b; }
+html[data-look="slate"] .dg-unit { fill: #33322c; }
+html[data-look="slate"] .dg-leaf { fill: #27301f; }
+html[data-look="slate"] .dg-heart { fill: #3a2626; }
+html[data-look="slate"] .dg-food-body { fill: #8a5f3c; }
+html[data-look="slate"] .dg-vapour { fill: #8b97a3; }
+html[data-look="slate"] .dg-return-blood { fill: #7a8798; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-look="slate"] .mic.listening,
+  html[data-look="slate"] .mic.listening::before { animation: none; }
+}
