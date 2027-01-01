@@ -185,6 +185,18 @@ try {
   check('and neither is the key field', !start.keyShown);
   check('what a student sees is the chapter and Start', start.chapterShown && start.startShown);
   check('no key is typed in', start.keyValue === '');
+  const notYet = await evaluate(`(() => {
+    const vis = (el) => !!el && el.getClientRects().length > 0 && (typeof el.checkVisibility === 'function' ? el.checkVisibility() : true);
+    return {
+      summary: vis(document.getElementById('summary-screen')),
+      viva: vis(document.getElementById('viva-screen')),
+      patch: vis(document.getElementById('patch')),
+      drawn: vis(document.getElementById('drawn')),
+      explain: vis(document.getElementById('explain'))
+    };
+  })()`);
+  check('nothing from a session is on screen before one starts',
+    !notYet.summary && !notYet.viva && !notYet.patch && !notYet.drawn && !notYet.explain, JSON.stringify(notYet));
   await shot('01-start-390');
 
   /* opening Advanced brings both back, unchanged */
@@ -362,6 +374,23 @@ try {
   /* ending mid-question counts the answers, not the questions on screen */
   await evaluate('document.getElementById("again-btn").click()');
   await until('!document.getElementById("start-screen").hidden', 'back to start for the counter check');
+  const afterRestart = await evaluate(`(() => {
+    const vis = (el) => !!el && el.getClientRects().length > 0 && (typeof el.checkVisibility === 'function' ? el.checkVisibility() : true);
+    return {
+      start: vis(document.getElementById('start-screen')),
+      summary: vis(document.getElementById('summary-screen')),
+      viva: vis(document.getElementById('viva-screen')),
+      drawn: vis(document.getElementById('drawn')),
+      explain: vis(document.getElementById('explain')),
+      chapter: document.getElementById('chapter').value,
+      chapterText: document.getElementById('chapter').selectedOptions[0].textContent
+    };
+  })()`);
+  check('a finished session leaves nothing visible on the start screen',
+    afterRestart.start && !afterRestart.summary && !afterRestart.viva && !afterRestart.drawn && !afterRestart.explain, JSON.stringify(afterRestart));
+  check('the chapter stays defaulted to Life Processes, Class 10',
+    afterRestart.chapter === 'life-processes' && /Life Processes/.test(afterRestart.chapterText), JSON.stringify({ v: afterRestart.chapter, t: afterRestart.chapterText }));
+
   await evaluate('document.getElementById("start-btn").click()');
   await until('document.getElementById("question").textContent.length > 10', 'counter check question');
   const firstQuestion = await evaluate('document.getElementById("question").textContent');
@@ -410,6 +439,49 @@ try {
   }))()`);
   check('a session of one skip counts no answered questions', skipSummary.count === '0', JSON.stringify(skipSummary));
   check('and it says there is nothing to score', /nothing to score yet/.test(skipSummary.weak), skipSummary.weak);
+
+  /* ---------- the explanation after an answer ---------- */
+
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'back to start for the explanation');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'the first question again');
+  check('nothing is explained before an answer', await evaluate('document.getElementById("explain").hidden'));
+
+  await evaluate(`(() => {
+    const box = document.getElementById('answer');
+    box.value = 'It pushes out pseudopodia, the food is engulfed into a food vacuole, and digestion is intracellular.';
+    document.getElementById('send-btn').click();
+  })()`);
+  await sleep(250);
+  await until('!document.getElementById("send-btn").disabled', 'the follow-up question');
+  const afterFirstAnswer = await evaluate(`(() => ({
+    kind: document.getElementById('question').dataset.kind,
+    hidden: document.getElementById('explain').hidden
+  }))()`);
+  check('a follow-up on the same concept does not draw the answer', afterFirstAnswer.kind === 'pushback' && afterFirstAnswer.hidden === true, JSON.stringify(afterFirstAnswer));
+
+  await evaluate(`(() => {
+    const box = document.getElementById('answer');
+    box.value = 'It pushes out pseudopodia, the food is engulfed into a food vacuole, and digestion is intracellular, so the enzymes work inside the cell.';
+    document.getElementById('send-btn').click();
+  })()`);
+  await sleep(250);
+  await until('!document.getElementById("send-btn").disabled', 'the next concept');
+  const explained = await evaluate(`(() => ({
+    hidden: document.getElementById('explain').hidden,
+    concept: document.getElementById('explain-concept').textContent,
+    ideas: document.getElementById('explain-ideas').textContent,
+    svg: !!document.querySelector('#explain-drawn svg'),
+    labels: document.querySelectorAll('#explain-drawn svg text').length,
+    animated: Array.from(document.querySelectorAll('#explain-drawn .dg-svg *')).filter((el) => getComputedStyle(el).animationName !== 'none').length,
+    visible: (() => { const e = document.getElementById('explain'); return e.getClientRects().length > 0 && e.checkVisibility(); })()
+  }))()`);
+  check('once the examiner moves on, the drawing appears under its words', explained.hidden === false && explained.svg && explained.visible, JSON.stringify(explained).slice(0, 140));
+  check('the explanation names the concept just answered', /Nutrition in Amoeba/.test(explained.concept), explained.concept);
+  check('and says what a full answer carries', /A full answer carries pseudopodia, vacuole, intracellular and engulf/.test(explained.ideas), explained.ideas);
+  check('the drawing under the explanation is labelled and moving', explained.labels >= 3 && explained.animated >= 3, JSON.stringify(explained).slice(0, 140));
+  await shot('05c-explanation-390');
 
   /* ---------- voice ---------- */
 
