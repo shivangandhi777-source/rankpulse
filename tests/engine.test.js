@@ -13,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js', 'patch.js'].forEach((file) => {
+['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js', 'patch.js', 'diagrams.js'].forEach((file) => {
   vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file });
 });
 
@@ -246,6 +246,22 @@ while (turn && !turn.done) {
 check('skipping every question ends the session', Boolean(turn && turn.done), JSON.stringify(turn));
 check('skipping never repeats a question', new Set(skipped.map((t) => t.question)).size === skipped.length, String(skipped.length));
 check('a session of skips touches every concept once', skipped.length === chapter.concepts.length, String(skipped.length));
+
+/* ---------- the drawings ---------- */
+
+const drawn = NS.Diagrams;
+eq('every concept in the chapter has a drawing', chapter.concepts.map((c) => drawn.has(c.id)), chapter.concepts.map(() => true));
+eq('and nothing else has one', drawn.has('photosynthesis-light-reactions'), false);
+
+chapter.concepts.forEach((c) => {
+  const markup = drawn.markup(c.id);
+  const labels = (markup.match(/<text/g) || []).length;
+  check('the drawing for ' + c.id + ' is an svg with a title', /^<svg/.test(markup) && markup.indexOf('<title') !== -1, markup.slice(0, 40));
+  check('the drawing for ' + c.id + ' carries at least four labels', labels >= 4, String(labels));
+  check('the drawing for ' + c.id + ' fetches nothing', !/http|<image|xlink:href|<script/.test(markup), markup.slice(0, 80));
+  check('the drawing for ' + c.id + ' has a caption', drawn.caption(c.id).length > 40, drawn.caption(c.id));
+});
+check('a concept with no drawing builds nothing', drawn.build('not-a-concept', { createElement: () => ({ innerHTML: '' }) }) === null);
 
 /* ---------- the shared service is wired in by default ---------- */
 

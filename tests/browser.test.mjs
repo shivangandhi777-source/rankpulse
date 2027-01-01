@@ -210,9 +210,11 @@ try {
     counter: document.getElementById('counter').textContent,
     rows: document.querySelectorAll('#panel .concept').length,
     states: Array.from(document.querySelectorAll('#panel .concept')).map((r) => r.dataset.state),
-    status: document.getElementById('status').textContent
+    status: document.getElementById('status').textContent,
+    drawnRows: document.querySelectorAll('#drawn-list .dg').length
   }))()`);
   check('the viva screen opens', opening.viva);
+  check('no drawing appears beside a live question', opening.drawnRows === 0, String(opening.drawnRows));
   check('one bar per concept', opening.rows === 6, String(opening.rows));
   check('every bar starts unasked', opening.states.every((s) => s === 'unasked'), opening.states.join(','));
   check('the built-in examiner says so', /Built-in examiner/.test(opening.status), opening.status);
@@ -281,6 +283,32 @@ try {
   check('the ring carries the same number as the summary line', rings.summary === gripNumber + '%', rings.summary + ' vs ' + gripNumber);
   check('the small ring agrees with it', rings.live === rings.summary, rings.live + ' vs ' + rings.summary);
 
+  /* the drawings: on the summary, weakest first, drawn in svg and animated in css */
+  const drawnNow = await evaluate(`(() => {
+    const sec = document.getElementById('drawn');
+    const figs = Array.from(document.querySelectorAll('#drawn-list .dg'));
+    const parts = figs[0] ? Array.from(figs[0].querySelectorAll('.dg-svg *')) : [];
+    return {
+      hidden: sec.hidden,
+      count: figs.length,
+      names: figs.map((f) => f.querySelector('.dg-name').textContent),
+      svgs: figs.every((f) => !!f.querySelector('svg')),
+      titles: figs.map((f) => ((f.querySelector('svg title') || {}).textContent || '').length),
+      labels: figs.map((f) => f.querySelectorAll('svg text').length),
+      caps: figs.map((f) => ((f.querySelector('.dg-cap') || {}).textContent || '').length),
+      animation: parts.filter((el) => getComputedStyle(el).animationName !== 'none').length,
+      external: figs.some((f) => !!f.querySelector('image, iframe, script') || /http/.test(f.innerHTML))
+    };
+  })()`);
+  check('the summary draws what the student reached', drawnNow.hidden === false && drawnNow.count > 0, JSON.stringify(drawnNow).slice(0, 140));
+  check('at most three drawings at a time', drawnNow.count <= 3, String(drawnNow.count));
+  check('each drawing is an svg with a real title', drawnNow.svgs && drawnNow.titles.every((n) => n > 20), JSON.stringify(drawnNow.titles));
+  check('each drawing is labelled', drawnNow.labels.every((n) => n >= 4), JSON.stringify(drawnNow.labels));
+  check('each drawing carries a caption', drawnNow.caps.every((n) => n > 40), JSON.stringify(drawnNow.caps));
+  check('the drawings move, in css', drawnNow.animation >= 3, String(drawnNow.animation));
+  check('no drawing fetches anything', drawnNow.external === false);
+  check('the drawings name real concepts', drawnNow.names.every((n) => !!n && n.length > 3), JSON.stringify(drawnNow.names));
+
   await shot('05-summary-390');
 
   /* a thin run, to prove red shows up and the state is not colour-only */
@@ -321,6 +349,7 @@ try {
     count: document.getElementById('summary-count').textContent,
     countWord: document.getElementById('summary-count-word').textContent,
     gripHidden: document.getElementById('summary-grip').hidden,
+    drawnHidden: document.getElementById('drawn').hidden,
     weak: document.getElementById('summary-weak').textContent,
     states: Array.from(document.querySelectorAll('#summary-panel .concept')).map((r) => r.dataset.state)
   }))()`);
@@ -328,6 +357,7 @@ try {
   check('a session ended before answering counts no questions', empty.count === '0' && empty.countWord === 'questions', JSON.stringify(empty));
   check('an empty session says there is nothing to score', /nothing to score yet/.test(empty.weak), empty.weak);
   check('an empty session leaves every bar unasked', empty.states.every((s) => s === 'unasked'), empty.states.join(','));
+  check('an empty session draws nothing rather than a placeholder', empty.drawnHidden === true, JSON.stringify(empty).slice(0, 140));
 
   /* ending mid-question counts the answers, not the questions on screen */
   await evaluate('document.getElementById("again-btn").click()');
