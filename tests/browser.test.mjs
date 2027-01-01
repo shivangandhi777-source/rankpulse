@@ -155,19 +155,52 @@ try {
   await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load');
 
   /* start screen */
-  const start = await evaluate(`(() => ({
-    visible: !document.getElementById('start-screen').hidden,
-    chapters: document.getElementById('chapter').options.length,
-    keyClosed: document.getElementById('key-box') ? !document.getElementById('key-box').open : false,
-    keyValue: document.getElementById('key').value
-  }))()`);
+  const start = await evaluate(`(() => {
+    /* A closed <details> keeps its content in the layout tree (content-visibility),
+       so rects alone would call the model "on screen". checkVisibility sees it. */
+    const shown = (id) => {
+      const e = document.getElementById(id);
+      if (!e) return false;
+      const laidOut = e.getClientRects().length > 0;
+      const visible = typeof e.checkVisibility === 'function' ? e.checkVisibility() : true;
+      return laidOut && visible;
+    };
+    return {
+      visible: !document.getElementById('start-screen').hidden,
+      chapters: document.getElementById('chapter').options.length,
+      advancedClosed: document.getElementById('advanced') ? !document.getElementById('advanced').open : false,
+      keyValue: document.getElementById('key').value,
+      modelInside: !!document.querySelector('#advanced #model') && !!document.querySelector('#advanced #key'),
+      modelShown: shown('model'),
+      keyShown: shown('key'),
+      chapterShown: shown('chapter'),
+      startShown: shown('start-btn')
+    };
+  })()`);
   check('start screen is showing', start.visible);
   check('the chapter list is filled', start.chapters >= 1, String(start.chapters));
-  check('the key field starts collapsed', start.keyClosed);
-  const keyReachable = await evaluate('(() => { const b = document.getElementById("key-box"); return !!b && !b.hidden && !!b.querySelector("summary"); })()');
-  check('the own-key box is on the start screen, not hidden', keyReachable);
+  check('the model and the key sit inside Advanced', start.modelInside);
+  check('Advanced starts closed', start.advancedClosed);
+  check('the model selector is not on the start screen until Advanced is opened', !start.modelShown);
+  check('and neither is the key field', !start.keyShown);
+  check('what a student sees is the chapter and Start', start.chapterShown && start.startShown);
   check('no key is typed in', start.keyValue === '');
   await shot('01-start-390');
+
+  /* opening Advanced brings both back, unchanged */
+  await evaluate('document.getElementById("advanced").open = true');
+  await sleep(180);
+  const advancedOpen = await evaluate(`(() => {
+    const shown = (id) => {
+      const e = document.getElementById(id);
+      return e.getClientRects().length > 0 && (typeof e.checkVisibility === 'function' ? e.checkVisibility() : true);
+    };
+    return { model: shown('model'), key: shown('key'), modelValue: document.getElementById('model').value };
+  })()`);
+  check('Advanced opens onto the model and the key', advancedOpen.model && advancedOpen.key, JSON.stringify(advancedOpen));
+  check('the default model is unchanged', advancedOpen.modelValue === 'gemini-flash-lite-latest', advancedOpen.modelValue);
+  await shot('01b-advanced-open-390');
+  await evaluate('document.getElementById("advanced").open = false');
 
   /* the viva */
   await evaluate('document.getElementById("start-btn").click()');
@@ -313,6 +346,41 @@ try {
   check('one answer, ended on the next question, counts one', oneAnswer.count === '1', JSON.stringify(oneAnswer));
   check('the question on screen was number two', /Question 2/.test(oneAnswer.counter), oneAnswer.counter);
 
+  /* ---------- skip ---------- */
+
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'back to start for skip');
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'the question to skip');
+  const beforeSkip = await evaluate(`(() => ({
+    counter: document.getElementById('counter').textContent,
+    q: document.getElementById('question').textContent,
+    sameRow: document.getElementById('skip-btn').closest('.row') === document.getElementById('send-btn').closest('.row')
+  }))()`);
+  check('Skip sits next to Send answer', beforeSkip.sameRow);
+  await evaluate('document.getElementById("skip-btn").click()');
+  await sleep(160);
+  const afterSkip = await evaluate(`(() => ({
+    counter: document.getElementById('counter').textContent,
+    q: document.getElementById('question').textContent,
+    kind: document.getElementById('question').dataset.kind,
+    states: Array.from(document.querySelectorAll('#panel .concept')).map((r) => r.dataset.state),
+    transcript: document.getElementById('transcript').textContent
+  }))()`);
+  check('skipping moves straight to the next question', afterSkip.q !== beforeSkip.q && afterSkip.kind === 'question', JSON.stringify({ before: beforeSkip.counter, after: afterSkip.counter, kind: afterSkip.kind }).slice(0, 160));
+  check('the counter follows the questions asked, not the answers given', afterSkip.counter === 'Question 2', afterSkip.counter);
+  check('a skipped question is not scored', afterSkip.states.every((s) => s === 'unasked'), afterSkip.states.join(','));
+  check('the skipped question says so in the transcript', /\(skipped\)/.test(afterSkip.transcript), afterSkip.transcript.slice(0, 140));
+  await shot('05b-after-skip-390');
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'summary after a skip');
+  const skipSummary = await evaluate(`(() => ({
+    count: document.getElementById('summary-count').textContent,
+    weak: document.getElementById('summary-weak').textContent
+  }))()`);
+  check('a session of one skip counts no answered questions', skipSummary.count === '0', JSON.stringify(skipSummary));
+  check('and it says there is nothing to score', /nothing to score yet/.test(skipSummary.weak), skipSummary.weak);
+
   /* ---------- voice ---------- */
 
   await evaluate('document.getElementById("again-btn").click()');
@@ -335,12 +403,30 @@ try {
   /* what the browser does when the student stops talking */
   await evaluate(`window.RANKPULSE_VOICE.handlers.interim('It pushes out pseudopodia')`);
   check('a half-heard answer fills the box', await evaluate('document.getElementById("answer").value').then((v) => v === 'It pushes out pseudopodia'));
-  await evaluate(`window.RANKPULSE_VOICE.handlers.final('It pushes out pseudopodia to engulf the food into a food vacuole where enzymes digest it inside the cell.')`);
-  await until('document.getElementById("counter").textContent === "Question 2 · follow-up"', 'a spoken answer is submitted');
-  const afterSpeech = await evaluate('({ counter: document.getElementById("counter").textContent, mic: document.getElementById("mic-btn").textContent, on: document.getElementById("mic-btn").classList.contains("listening"), transcript: document.getElementById("transcript").textContent })');
-  check('a spoken answer is sent as an answer', /Question 2/.test(afterSpeech.counter), JSON.stringify(afterSpeech).slice(0, 160));
-  check('the microphone goes back to rest', !afterSpeech.on && afterSpeech.mic === 'Answer out loud', JSON.stringify(afterSpeech).slice(0, 160));
-  check('the spoken words reach the transcript', afterSpeech.transcript.indexOf('food vacuole') !== -1, afterSpeech.transcript.slice(-120));
+  await evaluate(`window.RANKPULSE_VOICE.handlers.final('It pushes out pseudopodia to engulf the food into a food vacule where enzymes digest it inside the cell.')`);
+  await sleep(160);
+  const heard = await evaluate(`(() => ({
+    box: document.getElementById('answer').value,
+    counter: document.getElementById('counter').textContent,
+    editable: !document.getElementById('answer').readOnly && !document.getElementById('answer').disabled,
+    mic: document.getElementById('mic-btn').textContent,
+    on: document.getElementById('mic-btn').classList.contains('listening'),
+    status: document.getElementById('status').textContent,
+    transcript: document.getElementById('transcript').textContent
+  }))()`);
+  check('a spoken answer lands in the box', /food vacule/.test(heard.box), heard.box.slice(0, 120));
+  check('and it is not sent on its own', heard.counter === 'Question 1' && heard.transcript.indexOf('vacule') === -1, JSON.stringify({ counter: heard.counter }).slice(0, 120));
+  check('the box stays editable so a misheard word can be fixed', heard.editable);
+  check('the student is asked to check the words and send', /Send answer/.test(heard.status), heard.status);
+  check('the microphone goes back to rest', !heard.on && heard.mic === 'Answer out loud', heard.mic);
+
+  /* the misheard word, fixed by hand, then sent */
+  await evaluate(`(() => { const b = document.getElementById('answer'); b.value = b.value.replace('food vacule', 'food vacuole'); })()`);
+  await evaluate('document.getElementById("send-btn").click()');
+  await until('document.getElementById("counter").textContent === "Question 2 · follow-up"', 'the spoken answer after Send');
+  const afterSpeech = await evaluate('({ counter: document.getElementById("counter").textContent, transcript: document.getElementById("transcript").textContent })');
+  check('sending the spoken answer moves the viva on', /Question 2/.test(afterSpeech.counter), afterSpeech.counter);
+  check('the corrected words are what reaches the transcript', afterSpeech.transcript.indexOf('food vacuole') !== -1 && afterSpeech.transcript.indexOf('vacule') === -1, afterSpeech.transcript.slice(-140));
 
   /* the switch turns the reading out loud off */
   const saidBeforeToggle = await evaluate('window.RANKPULSE_VOICE.said.length');
@@ -410,8 +496,8 @@ try {
   ` });
   await send('Page.navigate', { url: URL_BASE + '?run=' + Date.now() });
   await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load with a stubbed service');
-  const keyWithService = await evaluate('(() => { const b = document.getElementById("key-box"); return !!b && !b.hidden; })()');
-  check('with the shared service on, the own-key box is still there to fall back to', keyWithService);
+  const keyWithService = await evaluate('(() => { const b = document.getElementById("advanced"); return !!b && !b.hidden && !!document.querySelector("#advanced #key"); })()');
+  check('with the shared service on, the own-key box is still there under Advanced', keyWithService);
   await evaluate('document.getElementById("start-btn").click()');
   await until('document.getElementById("question").textContent.length > 10', 'first question from the stub');
   await evaluate('document.getElementById("answer").value = "It pushes out pseudopodia, and the food ends up in a food vacuole where it is digested."');

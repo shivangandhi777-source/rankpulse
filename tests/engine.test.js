@@ -227,6 +227,26 @@ check('a session with nothing weak has no patch', NS.Patch.build({ entries: [] }
 check('a session that came out all solid says so', /came out solid/.test(NS.Patch.summaryLine(NS.Patch.build({ entries: [] }, 7))));
 check('the summary line says how many days and concepts', /7 days on 2 concepts/.test(NS.Patch.summaryLine(week)), NS.Patch.summaryLine(week));
 
+/* ---------- a skipped question ---------- */
+
+const skipper = new NS.LocalExaminer(chapter.id);
+const opening = skipper.nextTurn([]);
+const afterSkip = skipper.nextTurn([{ question: opening.question, answer: '', skipped: true }]);
+check('a skip moves to the next concept, not a follow-up on nothing',
+  afterSkip.kind === 'question' && afterSkip.conceptId === chapter.concepts[1].id, JSON.stringify(afterSkip));
+check('and the skipped question is not asked again', afterSkip.question !== opening.question);
+
+const ender = new NS.LocalExaminer(chapter.id);
+const skipped = [];
+let turn = ender.nextTurn([]);
+while (turn && !turn.done) {
+  skipped.push(turn);
+  turn = ender.nextTurn([{ question: turn.question, answer: '', skipped: true }]);
+}
+check('skipping every question ends the session', Boolean(turn && turn.done), JSON.stringify(turn));
+check('skipping never repeats a question', new Set(skipped.map((t) => t.question)).size === skipped.length, String(skipped.length));
+check('a session of skips touches every concept once', skipped.length === chapter.concepts.length, String(skipped.length));
+
 /* ---------- the shared service is wired in by default ---------- */
 
 eq('the app points at the shared service', NS.vivaProxy(), 'https://paper-forge-proxy.vercel.app/api/viva');

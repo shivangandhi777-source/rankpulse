@@ -145,7 +145,7 @@ try {
   check('the app picked up the proxy', await evaluate('window.RankPulse.hasProxy()'));
 
   const startScreen = await evaluate(`(() => ({
-    keyBoxHidden: document.getElementById('key-box').hidden,
+    keyBoxHidden: document.getElementById('advanced').hidden,
     keyValue: document.getElementById('key').value
   }))()`);
   /* The shared service is the default, but the own-key box stays on the start
