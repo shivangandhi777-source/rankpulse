@@ -47,6 +47,7 @@ Nothing to set up: the questions come from a small shared service that holds one
 - `examiner.js` - the built-in examiner: walks the question bank, pushes back when an answer leaves an idea out. Every turn names the concept it is about.
 - `scorecard.js` - the per-concept scorecard the panel reads. No key, no server.
 - `voice.js` - the browser's own speech synthesis and speech recognition, with a typed fallback where a browser has neither. No service, no key.
+- `diagrams.js` - six hand-built SVG drawings, one per concept, moved by CSS. No model, no key, no network; nothing to wait for.
 - `gemini.js` - the model-backed examiner. One function, sends the conversation, gets the next question back as JSON.
 - `questions.js` - the question bank: one chapter so far (Life Processes, Class 10 Science), each concept with the ideas a good answer contains and the follow-ups for a thin one.
 - `tests/` - the engine and the whole page, driven the way a student drives it. See below.
@@ -61,6 +62,7 @@ Nothing to set up: the questions come from a small shared service that holds one
 - A score ring: the session score forms as you answer, top right of the viva, and lands big on the summary. It is the same figure as the grip line, from the same scorecard.
 - Reads each question out loud, and hears the answer: press "Answer out loud", speak, and the words land in the answer box, editable, waiting for Send answer. Nothing is sent on its own, so a misheard word is fixed before it is scored. A switch turns the reading out loud off.
 - Skip: a question you cannot answer moves on without being scored. The concept stays unasked, not thin, and the panel says so.
+- Drawn concepts: on the summary, each concept you reached gets a short animated diagram, labelled, weakest first. Six of them, hand-drawn in SVG: no model, no key, no network, eight seconds, looping. They never appear beside a live question: a picture of the answer mid-question would be the hint this app refuses to give.
 - Typing still works everywhere, and a browser with no microphone gets no microphone button.
 
 ## What does not work yet

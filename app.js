@@ -565,6 +565,58 @@
     if (state.scorecard) renderPatch(state.scorecard.summary());
   }
 
+  /* ---------- the drawings ---------- */
+
+  /* A drawing appears where the app explains rather than where it asks: on the
+     summary, after the viva, never beside a live question. A picture of the
+     answer during a question would be the hint this app refuses to give.
+     Weakest first, at most three, and nothing at all when no concept was
+     reached or the concept has no drawing. */
+  function renderDrawn(summary) {
+    if (!el.drawn || !el.drawnList) return;
+    el.drawnList.innerHTML = '';
+    var order = { thin: 0, partial: 1, solid: 2 };
+    var reached = (state.scorecard ? state.scorecard.entries : [])
+      .filter(function (entry) {
+        return entry.status !== 'unasked' && NS.Diagrams && NS.Diagrams.has(entry.id);
+      })
+      .sort(function (a, b) {
+        var byState = (order[a.status] || 0) - (order[b.status] || 0);
+        if (byState) return byState;
+        return (a.best || 0) - (b.best || 0);
+      })
+      .slice(0, 3);
+
+    if (!reached.length) {
+      el.drawn.hidden = true;
+      return;
+    }
+
+    reached.forEach(function (entry) {
+      var figure = document.createElement('figure');
+      figure.className = 'dg';
+      figure.dataset.conceptId = entry.id;
+
+      var name = document.createElement('p');
+      name.className = 'dg-name';
+      name.textContent = entry.concept;
+
+      var svg = NS.Diagrams.build(entry.id);
+      if (!svg) return;
+
+      var caption = document.createElement('figcaption');
+      caption.className = 'dg-cap';
+      caption.textContent = NS.Diagrams.caption(entry.id);
+
+      figure.appendChild(name);
+      figure.appendChild(svg);
+      figure.appendChild(caption);
+      el.drawnList.appendChild(figure);
+    });
+
+    el.drawn.hidden = !el.drawnList.children.length;
+  }
+
   function endSession() {
     /* Any answer still in flight belongs to the session that just ended. */
     state.session += 1;
@@ -610,6 +662,7 @@
     }
 
     renderPatch(summary);
+    renderDrawn(summary);
 
     show('summary-screen');
   }
@@ -646,6 +699,8 @@
       patchLengths: document.querySelector('.patch-lengths'),
       patchLine: $('patch-line'),
       patchPlan: $('patch-plan'),
+      drawn: $('drawn'),
+      drawnList: $('drawn-list'),
       ringLive: $('ring-live'),
       ringSummary: $('ring-summary'),
       speakToggle: $('speak-toggle'),

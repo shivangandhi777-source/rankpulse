@@ -2,7 +2,7 @@
 
 Every feature is built, then audited, then fixed, then pushed. This is the running list: what the audit looked at, what it found, and what was done about it. Bad news is kept in, not tidied away.
 
-Test counts at the last full run: engine 103, browser 85, proxy 16 (plus 68 checks inside the proxy's own suite).
+Test counts at the last full run: engine 130, browser 95, proxy 16 (plus 68 checks inside the proxy's own suite).
 
 ## Weakness panel merge
 
@@ -107,3 +107,14 @@ Asked for by the owner, after his team walked through the app as a Class 10 stud
 - Checked: engine 103, browser 85, proxy 16. New browser checks cover Advanced closed by default and opening onto the model and key, a spoken answer landing in the box unsent, a misheard word fixed by hand and then sent, Skip moving to the next question, Skip not scoring, the counter after a skip, and a session of one skip counting no answered questions. New engine checks cover a skip moving to the next concept and skipping every question ending the session; a browser check reads the request the app sends and finds the skipped turn marked.
 - Not testable here: a real microphone. The voice path is driven through an injected stand-in (`window.RANKPULSE_VOICE`), which proves the app's side; the recognition and synthesis themselves are the browser's.
 - Found on the live app: with the shared service, a skip first came back as a follow-up on the question nobody answered ("Since you did not explain the cellular movement driving pseudopodia..."). The service reads each turn's answer field, so a skipped turn now travels as `(skipped)` in that field and the model moves to a new topic; probed directly against the service, a `(skipped)` turn returns a question on a different concept. The scorecard never sees the marker: the turn is skipped and nothing is recorded.
+
+## Drawn concepts (2 Jan 2027)
+
+The owner's ask: when the app explains a concept it should also draw it, in six to eight seconds, labelled, in the app's own style, with no model and no network.
+
+- Built: `diagrams.js`, six hand-authored SVGs (one per concept in the chapter), moved by CSS keyframes in `styles.css`. No model, no key, no fetch, no image files: the markup is a string in the file, so there is nothing to load and nothing to wait for.
+- Where they appear: on the summary only, weakest concept first, at most three, with a one-line caption. Never beside a live question: a drawing of the answer during a question would be exactly the hint the app refuses to give. The viva screen holds none, and a browser check asserts that.
+- Labelled from the chapter's own answers: pseudopodia, food vacuole, enzymes; guard cells, stoma, CO₂ in, O₂ out, water vapour out; starch, glucose units, amylase in saliva, sugars (maltose); artery with a thick elastic wall away from the heart, vein with a thin wall and valves back to it; glomerulus filters, useful substances reabsorbed, urine out; xylem, water rises, transpiration pull, roots absorb water.
+- Checked: engine 130, browser 95, proxy 16. New checks: every concept has a drawing, every drawing is an svg with a title and at least four labels and fetches nothing, nothing is built for a concept without one, the summary shows at most three drawings, they are animated in CSS, and an empty session draws nothing rather than a placeholder.
+- Judgement calls, stated rather than hidden: vein blood is drawn slate rather than red so the picture does not claim the blood is oxygenated; the starch drawing shows one cut and says in the caption that the gut finishes the job; the kidney drawing names the glomerulus and reabsorption but does not invent pressures or molecules it cannot show.
+- Not measured: how the movement reads on a real phone at arm's length. The stills were checked at 390 px and at laptop width; motion needs a device.
