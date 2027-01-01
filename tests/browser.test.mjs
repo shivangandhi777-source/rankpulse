@@ -417,6 +417,7 @@ try {
     sameRow: document.getElementById('skip-btn').closest('.row') === document.getElementById('send-btn').closest('.row')
   }))()`);
   check('Skip sits next to Send answer', beforeSkip.sameRow);
+  await evaluate('document.getElementById("answer").value = "half a thought I did not finish"');
   await evaluate('document.getElementById("skip-btn").click()');
   await sleep(160);
   const afterSkip = await evaluate(`(() => ({
@@ -430,6 +431,8 @@ try {
   check('the counter follows the questions asked, not the answers given', afterSkip.counter === 'Question 2', afterSkip.counter);
   check('a skipped question is not scored', afterSkip.states.every((s) => s === 'unasked'), afterSkip.states.join(','));
   check('the skipped question says so in the transcript', /\(skipped\)/.test(afterSkip.transcript), afterSkip.transcript.slice(0, 140));
+  const boxAfterSkip = await evaluate('document.getElementById("answer").value');
+  check('skipping clears the box for the next question', boxAfterSkip === '', JSON.stringify(boxAfterSkip));
   await shot('05b-after-skip-390');
   await evaluate('document.getElementById("end-btn").click()');
   await until('!document.getElementById("summary-screen").hidden', 'summary after a skip');
@@ -481,6 +484,9 @@ try {
   check('the explanation names the concept just answered', /Nutrition in Amoeba/.test(explained.concept), explained.concept);
   check('and says what a full answer carries', /A full answer carries pseudopodia, vacuole, intracellular and engulf/.test(explained.ideas), explained.ideas);
   check('the drawing under the explanation is labelled and moving', explained.labels >= 3 && explained.animated >= 3, JSON.stringify(explained).slice(0, 140));
+
+  const boxAfterAnswer = await evaluate('document.getElementById("answer").value');
+  check('the answer box is empty when the next question loads', boxAfterAnswer === '', JSON.stringify(boxAfterAnswer));
   await shot('05c-explanation-390');
 
   /* ---------- voice ---------- */
@@ -529,6 +535,8 @@ try {
   const afterSpeech = await evaluate('({ counter: document.getElementById("counter").textContent, transcript: document.getElementById("transcript").textContent })');
   check('sending the spoken answer moves the viva on', /Question 2/.test(afterSpeech.counter), afterSpeech.counter);
   check('the corrected words are what reaches the transcript', afterSpeech.transcript.indexOf('food vacuole') !== -1 && afterSpeech.transcript.indexOf('vacule') === -1, afterSpeech.transcript.slice(-140));
+  const boxAfterSpeech = await evaluate('document.getElementById("answer").value');
+  check('a sent spoken answer leaves an empty box', boxAfterSpeech === '', JSON.stringify(boxAfterSpeech));
 
   /* the switch turns the reading out loud off */
   const saidBeforeToggle = await evaluate('window.RANKPULSE_VOICE.said.length');
