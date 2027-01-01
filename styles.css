@@ -134,6 +134,12 @@ label {
   letter-spacing: 0.03em;
 }
 
+/* The hidden attribute must win. A rule like `label { display: block }` is an
+   author rule and would otherwise out-rank the browser's own [hidden] rule, so
+   a control the app has hidden (the voice picker on a phone that picks its own
+   voice) would still show its label with nothing under it. */
+[hidden] { display: none !important; }
+
 select,
 input,
 textarea {
@@ -270,6 +276,11 @@ button {
   gap: 12px;
   flex-wrap: wrap;
 }
+
+/* In the answer row the buttons sit on one line: the primary button's own top
+   margin belongs to the start screen, and here it would drop Send below Skip
+   and the microphone. */
+.row .primary { margin-top: 0; }
 
 .status {
   font-size: 12.5px;

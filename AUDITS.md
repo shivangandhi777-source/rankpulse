@@ -2,7 +2,7 @@
 
 Every feature is built, then audited, then fixed, then pushed. This is the running list: what the audit looked at, what it found, and what was done about it. Bad news is kept in, not tidied away.
 
-Test counts at the last full run: engine 91, browser 45, proxy 16 (plus 68 checks inside the proxy's own suite).
+Test counts at the last full run: engine 103, browser 83, proxy 16 (plus 68 checks inside the proxy's own suite).
 
 ## Weakness panel merge
 
@@ -94,3 +94,16 @@ Test counts at the last full run: engine 91, browser 45, proxy 16 (plus 68 check
 - Measured: rendering the cue through an `OfflineAudioContext` gives a peak of -16.5 dBFS and an RMS of -23.7 dBFS across 178 ms of audible sound in a 400 ms window. That is a quiet cue, not a notification.
 - Not measured, and cannot be from here: how loud it actually sounds on a phone speaker, and whether Chrome on Android ducks the audio context while recognition runs. Both need a real device; if either turns out bad, the cue should come out rather than ship as something nobody hears.
 - Checked: three new browser checks with a stubbed audio context and recogniser: no tone on the press, two notes a fourth apart when the microphone comes up, and no tone while the examiner is speaking. Suites: engine 98, browser 67, proxy 16.
+
+## The start screen, the spoken answer and Skip (2 Jan 2027)
+
+Asked for by the owner, after his team walked through the app as a Class 10 student.
+
+- Found: the start screen carried two things a 15-year-old never touches: the model selector (named "Flash Lite", "Flash — slower, more careful") and the "Using your own Gemini key" field. Both now sit inside one `Advanced` block, closed by default, with the same controls, the same defaults and the same behaviour. What a student sees is the chapter, the read-aloud switch, Start.
+- Found: a spoken answer submitted itself the moment the microphone stopped listening, so a misheard word went in with no chance to fix it. The transcript now lands in the answer box, stays editable and waits for Send answer. Nothing auto-submits.
+- Added: Skip, beside Send answer. A skipped question is not scored: the turn is marked skipped in the transcript, the concept stays unasked rather than thin, and the examiner moves to the next concept instead of pushing back on nothing. The question counter follows the questions asked, so a skip does not renumber the next one.
+- Fixed while checking: `label { display: block }` out-ranked the browser's own `[hidden]` rule, so the "Reading voice" label showed with nothing under it whenever the app hid the picker (one English voice, or Android). `[hidden] { display: none !important; }` now wins.
+- Fixed: in the answer row the primary button's own top margin dropped Send below Skip and the microphone; the row lines up now.
+- Checked: engine 103, browser 83, proxy 16. New browser checks cover Advanced closed by default and opening onto the model and key, a spoken answer landing in the box unsent, a misheard word fixed by hand and then sent, Skip moving to the next question, Skip not scoring, the counter after a skip, and a session of one skip counting no answered questions. New engine checks cover a skip moving to the next concept and skipping every question ending the session.
+- Not testable here: a real microphone. The voice path is driven through an injected stand-in (`window.RANKPULSE_VOICE`), which proves the app's side; the recognition and synthesis themselves are the browser's.
+- Open: with the shared service, a skipped question reaches the model as a turn with no answer, so it may still ask a follow-up on it. With a key of your own the transcript is labelled `(skipped)` and the prompt tells the model to move on. The service's own prompt is not in this repo.

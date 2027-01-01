@@ -90,6 +90,16 @@
     });
   };
 
+  // Move on to the next concept, or end when there is none left.
+  LocalExaminer.prototype.nextConcept = function () {
+    if (this.conceptIndex + 1 < this.chapter.concepts.length) {
+      this.conceptIndex += 1;
+      var next = this.currentConcept();
+      return this.ask(next.question, 'question', next);
+    }
+    return { done: true };
+  };
+
   LocalExaminer.prototype.nextTurn = function (history) {
     var concept = this.currentConcept();
 
@@ -100,6 +110,12 @@
     }
 
     var last = history[history.length - 1];
+
+    /* A skipped question is not a thin answer. Nobody said anything, so there is
+       nothing to push back on and nothing to go deeper into: the examiner moves
+       to the next concept, plainly. */
+    if (last.skipped) return this.nextConcept();
+
     var gaps = this.gaps(last.answer);
     var strong = gaps.length <= Math.max(1, Math.floor((concept.ideas || []).length / 2));
 
@@ -127,13 +143,7 @@
     }
 
     // Otherwise move to the next concept.
-    if (this.conceptIndex + 1 < this.chapter.concepts.length) {
-      this.conceptIndex += 1;
-      concept = this.currentConcept();
-      return this.ask(concept.question, 'question', concept);
-    }
-
-    return { done: true };
+    return this.nextConcept();
   };
 
   NS.LocalExaminer = LocalExaminer;

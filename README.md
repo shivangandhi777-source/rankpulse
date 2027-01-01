@@ -37,7 +37,7 @@ Open `index.html` in a browser. That is the whole install: no build step, no ser
 
 It also runs from a plain file, so double-clicking `index.html` on Windows works. For the microphone later, browsers only allow it on `https` or `localhost`, so the hosted link or a local server will be needed from week 2.
 
-Nothing to set up: the questions come from a small shared service that holds one key, so no student makes an account or pastes anything. It is the same function Paper Forge uses, with fixed caps, and it cannot be handed a prompt or a model of your own. If it is busy, or the browser is offline, the built-in examiner runs off the question bank in `questions.js`, so the app is never dead in front of a judge. A key of your own still works, tucked away under "Using your own Gemini key", for anyone who wants the model without the service.
+Nothing to set up: the questions come from a small shared service that holds one key, so no student makes an account or pastes anything. It is the same function Paper Forge uses, with fixed caps, and it cannot be handed a prompt or a model of your own. If it is busy, or the browser is offline, the built-in examiner runs off the question bank in `questions.js`, so the app is never dead in front of a judge. A key of your own still works, tucked away under **Advanced**, for anyone who wants the model without the service. The start screen asks a student for one thing, the chapter; the model and the key are behind that toggle, closed by default.
 
 ## What is in the repo
 
@@ -59,7 +59,8 @@ Nothing to set up: the questions come from a small shared service that holds one
 - The weakness panel fills after every answer, and the summary repeats it with a grip figure and the concepts to revise first.
 - Works with no API key at all, and with no key field to fill in.
 - A score ring: the session score forms as you answer, top right of the viva, and lands big on the summary. It is the same figure as the grip line, from the same scorecard.
-- Reads each question out loud, and hears the answer: press "Answer out loud", speak, and it sends what it heard. A switch turns the reading out loud off.
+- Reads each question out loud, and hears the answer: press "Answer out loud", speak, and the words land in the answer box, editable, waiting for Send answer. Nothing is sent on its own, so a misheard word is fixed before it is scored. A switch turns the reading out loud off.
+- Skip: a question you cannot answer moves on without being scored. The concept stays unasked, not thin, and the panel says so.
 - Typing still works everywhere, and a browser with no microphone gets no microphone button.
 
 ## What does not work yet

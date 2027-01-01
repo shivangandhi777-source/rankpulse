@@ -20,6 +20,7 @@
     history: [],
     turn: null,
     questions: 0,      // questions answered, not questions asked
+    asked: 0,          // questions put on screen, answered or skipped
     pushbacks: 0,      // follow-ups answered
     busy: false,
     session: 0,        // bumped whenever a session starts, ends or restarts
@@ -75,7 +76,9 @@
 
       var a = document.createElement('p');
       a.className = 'turn-a';
-      a.textContent = turn.answer ? 'You: ' + turn.answer : 'You: (no answer)';
+      a.textContent = turn.answer
+        ? 'You: ' + turn.answer
+        : (turn.skipped ? 'You: (skipped)' : 'You: (no answer)');
 
       block.appendChild(q);
       block.appendChild(a);
@@ -310,19 +313,27 @@
     el.mic.setAttribute('aria-pressed', 'true');
     setStatus('Listening.', 'live');
 
+    /* Anything already in the box is kept: a second press of the microphone
+       adds to the answer rather than wiping what the student typed or fixed. */
+    var already = el.answer.value.trim();
+
     NS.voice.listen({
       interim: function (text) {
-        el.answer.value = text;
+        el.answer.value = already ? already + ' ' + text : text;
       },
       final: function (text) {
         stopMic();
-        el.answer.value = text;
-        if (!text) {
-          setStatus('I did not catch that. Try again, or type it.', 'warn');
+        var heard = (text || '').trim();
+        if (!heard) {
+          if (already) setStatus('Nothing more heard. Your answer is still in the box.');
+          else setStatus('I did not catch that. Try again, or type it.', 'warn');
           return;
         }
-        setStatus('');
-        submitAnswer();
+        /* The words land in the box and stay there. Nothing is sent until the
+           student presses Send answer: a misheard word is theirs to fix first. */
+        el.answer.value = already ? already + ' ' + heard : heard;
+        setStatus('Check the words, then tap Send answer.');
+        el.answer.focus();
       },
       error: function (code) {
         stopMic();
@@ -337,7 +348,8 @@
   function renderQuestion(turn) {
     el.question.textContent = turn.question;
     el.question.dataset.kind = turn.kind || 'question';
-    el.counter.textContent = 'Question ' + (state.questions + 1) + (turn.kind === 'pushback' ? ' · follow-up' : '');
+    state.asked += 1;
+    el.counter.textContent = 'Question ' + state.asked + (turn.kind === 'pushback' ? ' · follow-up' : '');
     el.answer.value = '';
     speakQuestion(turn.question);
     el.answer.focus();
@@ -346,6 +358,7 @@
   function nextTurn() {
     state.busy = true;
     el.send.disabled = true;
+    if (el.skip) el.skip.disabled = true;
 
     /* The model can take ten seconds. If the student ends the session while it is
        still thinking, the answer arrives for a session that no longer exists: it
@@ -356,6 +369,7 @@
       if (session !== state.session) return;
       state.busy = false;
       el.send.disabled = false;
+      if (el.skip) el.skip.disabled = false;
       if (note) setStatus(note, 'warn');
       else if (state.useModel) setStatus('Using the model.');
       if (!turn || turn.done) return endSession();
@@ -404,6 +418,7 @@
     state.turn = null;
     state.questions = 0;
     state.pushbacks = 0;
+    state.asked = 0;
     el.transcript.innerHTML = '';
     buildPanel(el.panel, state.scorecard);
     buildRing(el.ringLive, RING_SIZES.small);
@@ -480,6 +495,16 @@
     nextTurn();
   }
 
+  /* Passing on a question is not an answer. The turn goes into the transcript
+     as skipped, nothing is scored, and the concept stays unasked: the panel must
+     not read a blank as a thin answer. */
+  function skipQuestion() {
+    if (state.busy) return;
+    state.history.push({ question: el.question.textContent, answer: '', skipped: true });
+    setStatus('');
+    nextTurn();
+  }
+
   /* ---------- the study patch ---------- */
 
   function renderPatch(summary) {
@@ -539,6 +564,7 @@
     state.session += 1;
     state.busy = false;
     el.send.disabled = false;
+    if (el.skip) el.skip.disabled = false;
     if (NS.voice) NS.voice.stop();
     stopMic();
 
@@ -591,6 +617,7 @@
     state.turn = null;
     state.questions = 0;
     state.pushbacks = 0;
+    state.asked = 0;
     show('start-screen');
     setStatus('');
   }
@@ -599,7 +626,7 @@
     el = {
       chapter: $('chapter'),
       key: $('key'),
-      keyBox: $('key-box'),
+      keyBox: $('advanced'),
       model: $('model'),
       start: $('start-btn'),
       panel: $('panel'),
@@ -607,6 +634,7 @@
       counter: $('counter'),
       answer: $('answer'),
       send: $('send-btn'),
+      skip: $('skip-btn'),
       mic: $('mic-btn'),
       patch: $('patch'),
       patchLengths: document.querySelector('.patch-lengths'),
@@ -675,6 +703,7 @@
     if (el.mic) el.mic.addEventListener('click', toggleMic);
     el.start.addEventListener('click', startSession);
     el.send.addEventListener('click', submitAnswer);
+    if (el.skip) el.skip.addEventListener('click', skipQuestion);
     el.end.addEventListener('click', endSession);
     el.again.addEventListener('click', restart);
     el.answer.addEventListener('keydown', function (event) {

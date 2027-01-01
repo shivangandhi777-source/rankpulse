@@ -43,11 +43,12 @@
       '3. If two answers in a row are strong, ask something harder. If the student misses, step down to an easier question on the same idea.',
       '4. Never repeat a question already asked in this conversation.',
       '5. Stay inside the chapter.',
-      '6. You are speaking, not writing. No lists, no markdown, no headings.'
+      '6. You are speaking, not writing. No lists, no markdown, no headings.',
+      '7. If the student skipped the last question, do not ask about it and do not ask them to try it: move on to a new question on a different topic.'
     ];
     if (concepts && concepts.length) {
-      lines.push('7. Every question must be about one of these chapter topics: ' + concepts.join('; ') + '.');
-      lines.push('8. In the "concept" field, name the topic the question is about, using the exact wording from rule 7.');
+      lines.push('8. Every question must be about one of these chapter topics: ' + concepts.join('; ') + '.');
+      lines.push('9. In the "concept" field, name the topic the question is about, using the exact wording from rule 8.');
     }
     lines.push('Reply with JSON only, in this shape: {"question": "...", "kind": "question" | "pushback", "concept": "..."}');
     lines.push('kind is "pushback" when you are probing the previous answer, "question" when you are starting a new idea.');
@@ -58,7 +59,8 @@
     if (!history || history.length === 0) return 'This is the start of the session. Ask your first question.';
     return history
       .map(function (turn, i) {
-        return 'Q' + (i + 1) + ': ' + turn.question + '\nA' + (i + 1) + ': ' + (turn.answer || '(no answer)');
+        return 'Q' + (i + 1) + ': ' + turn.question + '\nA' + (i + 1) + ': ' +
+          (turn.answer || (turn.skipped ? '(skipped)' : '(no answer)'));
       })
       .join('\n\n');
   }
