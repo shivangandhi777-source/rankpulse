@@ -2,7 +2,7 @@
 
 Every feature is built, then audited, then fixed, then pushed. This is the running list: what the audit looked at, what it found, and what was done about it. Bad news is kept in, not tidied away.
 
-Test counts at the last full run: engine 130, browser 104, proxy 16 (plus 68 checks inside the proxy's own suite).
+Test counts at the last full run: engine 130, browser 107, proxy 16 (plus 68 checks inside the proxy's own suite).
 
 ## Weakness panel merge
 
@@ -129,5 +129,11 @@ After the owner looked at them: the drawing belongs at the explanation, not only
 - Amoeba redrawn: the food is never shown loose outside the cell. The vacuole and the food inside it travel together, the pseudopodia are drawn as arms that are always reaching, and the labels are food vacuole, pseudopodia, nucleus and cytoplasm, each true at any frame.
 - Leaf: the stoma stays open all cycle (the guards only breathe a pixel), so a still always shows a pore with carbon dioxide going in and oxygen and water vapour coming out.
 - Kidney: the capsule is drawn as a cup the tubule leaves from, not a closed circle, with a fuller glomerulus inside it.
-- Checked: engine 130, browser 104, proxy 16. New checks: nothing is explained before an answer; a same-concept follow-up does not draw; the drawing appears under the explanation once the examiner moves on, with its labels and its movement; nothing from a finished session is visible on the start screen; the chapter still defaults to Life Processes, Class 10.
+- Checked: engine 130, browser 107, proxy 16. New checks: nothing is explained before an answer; a same-concept follow-up does not draw; the drawing appears under the explanation once the examiner moves on, with its labels and its movement; nothing from a finished session is visible on the start screen; the chapter still defaults to Life Processes, Class 10.
 - The team's markup point, checked on the live page: the summary, the patch, the drawings and the explanation are all `hidden` until their state exists, and `[hidden]` now beats every author `display` rule. A browser check asserts none of them is visible before a session starts or after one ends.
+
+## The answer box after a turn (2 Jan 2027)
+
+- Question raised from a screenshot: two transcript lines carried the same answer word for word. Checked rather than assumed: the capture script typed the same string twice, so the screenshot was mine, not the app's.
+- Verified on the live page: with two different answers, the transcript holds two different lines, and the box is empty after each turn. `renderQuestion` has cleared the box all along; nothing carried over.
+- Still, a test now guards it, because a carried-over answer would be a bad bug: the box is empty when the next question loads after a typed answer, after a skipped question (with text left in the box), and after a spoken answer is sent.
