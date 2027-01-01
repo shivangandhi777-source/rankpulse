@@ -385,7 +385,13 @@
         model: state.model,
         chapterTitle: NS.findChapter(state.chapterId).title,
         concepts: NS.findChapter(state.chapterId).concepts.map(function (c) { return c.concept; }),
-        history: state.history
+        /* A skipped question reaches the model marked as skipped, in the answer
+           field itself: the shared service reads that field, so the model moves
+           on instead of probing an answer nobody gave. The scorecard never sees
+           this: the turn is skipped and nothing is recorded. */
+        history: state.history.map(function (turn) {
+          return turn.skipped ? { question: turn.question, answer: '(skipped)', skipped: true } : turn;
+        })
       })
         .then(function (turn) { finish(turn); })
         .catch(function (err) {

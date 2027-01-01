@@ -2,7 +2,7 @@
 
 Every feature is built, then audited, then fixed, then pushed. This is the running list: what the audit looked at, what it found, and what was done about it. Bad news is kept in, not tidied away.
 
-Test counts at the last full run: engine 103, browser 83, proxy 16 (plus 68 checks inside the proxy's own suite).
+Test counts at the last full run: engine 103, browser 85, proxy 16 (plus 68 checks inside the proxy's own suite).
 
 ## Weakness panel merge
 
@@ -104,6 +104,6 @@ Asked for by the owner, after his team walked through the app as a Class 10 stud
 - Added: Skip, beside Send answer. A skipped question is not scored: the turn is marked skipped in the transcript, the concept stays unasked rather than thin, and the examiner moves to the next concept instead of pushing back on nothing. The question counter follows the questions asked, so a skip does not renumber the next one.
 - Fixed while checking: `label { display: block }` out-ranked the browser's own `[hidden]` rule, so the "Reading voice" label showed with nothing under it whenever the app hid the picker (one English voice, or Android). `[hidden] { display: none !important; }` now wins.
 - Fixed: in the answer row the primary button's own top margin dropped Send below Skip and the microphone; the row lines up now.
-- Checked: engine 103, browser 83, proxy 16. New browser checks cover Advanced closed by default and opening onto the model and key, a spoken answer landing in the box unsent, a misheard word fixed by hand and then sent, Skip moving to the next question, Skip not scoring, the counter after a skip, and a session of one skip counting no answered questions. New engine checks cover a skip moving to the next concept and skipping every question ending the session.
+- Checked: engine 103, browser 85, proxy 16. New browser checks cover Advanced closed by default and opening onto the model and key, a spoken answer landing in the box unsent, a misheard word fixed by hand and then sent, Skip moving to the next question, Skip not scoring, the counter after a skip, and a session of one skip counting no answered questions. New engine checks cover a skip moving to the next concept and skipping every question ending the session; a browser check reads the request the app sends and finds the skipped turn marked.
 - Not testable here: a real microphone. The voice path is driven through an injected stand-in (`window.RANKPULSE_VOICE`), which proves the app's side; the recognition and synthesis themselves are the browser's.
-- Open: with the shared service, a skipped question reaches the model as a turn with no answer, so it may still ask a follow-up on it. With a key of your own the transcript is labelled `(skipped)` and the prompt tells the model to move on. The service's own prompt is not in this repo.
+- Found on the live app: with the shared service, a skip first came back as a follow-up on the question nobody answered ("Since you did not explain the cellular movement driving pseudopodia..."). The service reads each turn's answer field, so a skipped turn now travels as `(skipped)` in that field and the model moves to a new topic; probed directly against the service, a `(skipped)` turn returns a question on a different concept. The scorecard never sees the marker: the turn is skipped and nothing is recorded.
