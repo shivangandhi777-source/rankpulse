@@ -803,7 +803,9 @@
       skip: $('skip-btn'),
       mic: $('mic-btn'),
       patch: $('patch'),
-      patchLengths: document.querySelector('.patch-lengths'),
+      /* Scoped to the summary: the home screen has its own row of the same
+         chips, and an unscoped query would hide the wrong one. */
+      patchLengths: document.querySelector('#patch .patch-lengths'),
       patchLine: $('patch-line'),
       patchPlan: $('patch-plan'),
       drawn: $('drawn'),
