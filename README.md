@@ -10,7 +10,7 @@ You can do a hundred multiple-choice questions and still freeze when someone ask
 
 ## Status
 
-**28 Dec 2026.** The viva speaks and listens: it reads the question out loud, you answer out loud, and the words land in the box. The questions come from a shared service so no student needs a key, and the weakness panel fills as you answer: one bar per concept, red, amber or green, from the same answers the examiner already reads, and a score ring that fills as you go. The study patch is still to come.
+**28 Dec 2026.** The viva speaks and listens: it reads the question out loud, you answer out loud, and the words land in the box. The questions come from a shared service so no student needs a key, and the weakness panel fills as you answer: one bar per concept, red, amber or green, from the same answers the examiner already reads, and a score ring that fills as you go. The study patch is built from the same scorecard, and the home dashboard reads the saved answers back as a streak, mastery and a plan for today.
 
 What has to work on demo day:
 
@@ -50,12 +50,25 @@ Nothing to set up: the questions come from a small shared service that holds one
 - `diagrams.js` - six hand-built SVG drawings, one per concept, moved by CSS. No model, no key, no network; nothing to wait for.
 - `gemini.js` - the model-backed examiner. One function, sends the conversation, gets the next question back as JSON.
 - `questions.js` - the question bank: one chapter so far (Life Processes, Class 10 Science), each concept with the ideas a good answer contains and the follow-ups for a thin one.
+- `progress.js` - what the dashboard remembers between visits: the days with an answer in them, each session that got one, the mark on each concept, and the patch length. `localStorage` only, no account.
+- `dashboard.js` - the home screen: streak, today's plan, mastery per chapter and subject, one bar per session.
 - `tests/` - the engine and the whole page, driven the way a student drives it. See below.
 - `.gitignore` - keeps keys and local files out of the repo.
 
+## The home dashboard
+
+The page opens on what your answers add up to, and picking a chapter is one action from it.
+
+- **Streak** - the days in a row with at least one answer. A day with nothing answered yet does not break a run that reached yesterday.
+- **Mastery** - your latest answer on each concept, solid counting whole and getting there half, over the concepts you have reached, per chapter and per subject.
+- **Today's plan** - three short things on the concepts you lost, weakest first, laid out along the patch length you pick (1, 3, 7, 14 or 30 days). Day 1 is the day the session that found them ended.
+- **Progress** - one bar per session you ended, as tall as the grip you scored.
+
+Nothing here is a sample. A first visit shows no numbers at all: one line says they fill in from the answers you give, and nothing moves until you answer something. Everything is kept in this browser, in `localStorage`, with no account and no server; where a browser keeps nothing (private mode), the page says so rather than pretending. **Saved on this device**, at the bottom of the dashboard, shows what is kept and clears it in two taps.
+
 ## What works today
 
-- Pick the chapter, start a session, answer question after question.
+- The home screen shows what your own answers add up to: streak, mastery, one bar per session and today's plan. Pick a chapter and start a session from there, then answer question after question.
 - Follow-ups when an answer is thin, harder questions when it is strong, and no question repeated in a session.
 - The weakness panel fills after every answer, and the summary repeats it with a grip figure and the concepts to revise first.
 - Works with no API key at all, and with no key field to fill in.

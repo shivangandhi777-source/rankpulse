@@ -13,6 +13,8 @@
     id: 'life-processes',
     title: 'Life Processes (Class 10 Science)',
     short: 'Life Processes · Class 10',   // what the start screen fits
+    subject: 'Science',                  // the dashboard groups chapters by this
+    grade: 'Class 10',
     concepts: [
       {
         id: 'amoeba-nutrition',

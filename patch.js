@@ -73,6 +73,40 @@
     };
   }
 
+  /* Today's plan, for the home screen: the same arithmetic as the patch, asked
+     one question - what are the three things to do today, on day N of a patch
+     this long? Day 1 is the day the patch was built, and the three items share
+     the day's task type because they are all work for today. */
+  function today(card, days, dayNo) {
+    var length = LENGTHS.indexOf(Number(days)) !== -1 ? Number(days) : 7;
+    var weak = weakestFirst(card);
+    if (!weak.length) return { state: 'none', days: length, day: 0, items: [] };
+
+    var wanted = Math.max(1, Number(dayNo) || 1);
+    var day = Math.min(length, wanted);
+    var task = TASKS[Math.floor((day - 1) / weak.length) % TASKS.length];
+    var items = [];
+    var count = Math.min(3, weak.length);
+    for (var i = 0; i < count; i += 1) {
+      var entry = weak[(day - 1 + i) % weak.length];
+      items.push({
+        conceptId: entry.id,
+        concept: entry.concept,
+        state: entry.status,
+        kind: task.kind,
+        task: task.text.replace('%s', entry.concept)
+      });
+    }
+
+    return {
+      state: wanted > length ? 'finished' : 'running',
+      days: length,
+      day: day,
+      dayNo: wanted,
+      items: wanted > length ? [] : items
+    };
+  }
+
   function summaryLine(patch) {
     if (patch && patch.solid) return 'Nothing to patch: every concept you reached came out solid.';
     if (!patch || patch.empty) return 'Answer a question or two first, then there is something to patch.';
@@ -83,5 +117,5 @@
       (count === 1 ? ' concept' : ' concepts') + ', weakest first: ' + patch.first + '.';
   }
 
-  NS.Patch = { build: build, summaryLine: summaryLine, LENGTHS: LENGTHS, TASKS: TASKS };
+  NS.Patch = { build: build, today: today, summaryLine: summaryLine, LENGTHS: LENGTHS, TASKS: TASKS };
 })(typeof window !== 'undefined' ? window : globalThis);

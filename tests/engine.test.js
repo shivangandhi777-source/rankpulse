@@ -13,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js', 'patch.js', 'diagrams.js'].forEach((file) => {
+['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js', 'patch.js', 'progress.js', 'diagrams.js'].forEach((file) => {
   vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file });
 });
 
@@ -267,6 +267,89 @@ check('a concept with no drawing builds nothing', drawn.build('not-a-concept', {
 
 eq('the app points at the shared service', NS.vivaProxy(), 'https://paper-forge-proxy.vercel.app/api/viva');
 eq('so it says it has one', NS.hasProxy(), true);
+
+/* ---------- today's plan, and what the dashboard remembers ---------- */
+
+const c1 = chapter.concepts[0];
+const c2 = chapter.concepts[1];
+const c3 = chapter.concepts[2];
+const weakCard = {
+  entries: [
+    { id: c1.id, concept: c1.concept, status: 'thin' },
+    { id: c3.id, concept: c3.concept, status: 'thin' },
+    { id: c2.id, concept: c2.concept, status: 'partial' }
+  ]
+};
+
+const todayPlan = NS.Patch.today(weakCard, 7, 1);
+eq('today’s plan is three things', todayPlan.items.length, 3);
+eq('and it opens on the weakest concept', todayPlan.items[0].concept, c1.concept);
+check('every item is a task about its own concept', todayPlan.items.every((item) => item.task.indexOf(item.concept) !== -1),
+  JSON.stringify(todayPlan.items.map((item) => item.task)));
+eq('a patch with nothing weak has no plan', NS.Patch.today({ entries: [] }, 7, 1).state, 'none');
+eq('a one-day patch is still a one-day patch', NS.Patch.today(weakCard, 1, 1).days, 1);
+eq('the day after the last day, the patch is finished', NS.Patch.today(weakCard, 3, 4).state, 'finished');
+eq('a finished patch has nothing to do today', NS.Patch.today(weakCard, 3, 4).items.length, 0);
+eq('the day number is held inside the patch', NS.Patch.today(weakCard, 7, 99).day, 7);
+
+const P = NS.Progress;
+P.clear();
+eq('nothing saved, no streak', P.summary({ today: '2027-01-02' }).streak, 0);
+eq('nothing saved, no mastery figure', P.summary({ today: '2027-01-02' }).mastery, null);
+eq('nothing saved, nothing to plan from', P.weakest().length, 0);
+
+P.recordAnswer(new Date(2027, 0, 1, 10, 0));
+P.recordAnswer(new Date(2027, 0, 2, 10, 0));
+eq('two days running is a streak of two', P.summary({ today: '2027-01-02' }).streak, 2);
+eq('a run that ended yesterday is still alive', P.summary({ today: '2027-01-03' }).streak, 2);
+eq('a run that ended two days ago is not', P.summary({ today: '2027-01-04' }).streak, 0);
+eq('answers are counted, not sessions', P.summary({ today: '2027-01-02' }).answers, 2);
+
+eq('a session ended before any answer is not saved', P.recordSession({ chapterId: chapter.id, attempted: 0, entries: [] }), null);
+eq('and it leaves the session count alone', P.summary({ today: '2027-01-02' }).sessions, 0);
+
+P.recordSession({
+  chapterId: chapter.id,
+  chapterTitle: chapter.title,
+  subject: chapter.subject,
+  questions: 2,
+  pushbacks: 1,
+  grip: 50,
+  attempted: 2,
+  counts: { solid: 1, partial: 0, thin: 1, unasked: 4 },
+  entries: [
+    { id: c1.id, concept: c1.concept, status: 'solid', best: 1 },
+    { id: c2.id, concept: c2.concept, status: 'thin', best: 0 }
+  ]
+});
+const firstSummary = P.summary({ today: '2027-01-02' });
+eq('a session with answers is remembered', firstSummary.sessions, 1);
+eq('mastery is solid whole and thin nothing', firstSummary.mastery, 50);
+eq('the chapter is one of the rows', firstSummary.chapters.length, 1);
+eq('the chapter row carries the bank’s own size', firstSummary.chapters[0].total, chapter.concepts.length);
+eq('the subject is read from the chapter', firstSummary.subjects[0].name, 'Science');
+eq('the plan can see the thin concept', P.weakest().map((c) => c.id), [c2.id]);
+eq('the chart has one session in it', firstSummary.history.length, 1);
+
+P.recordSession({
+  chapterId: chapter.id,
+  chapterTitle: chapter.title,
+  subject: chapter.subject,
+  questions: 1,
+  pushbacks: 0,
+  grip: 0,
+  attempted: 1,
+  counts: { solid: 0, partial: 0, thin: 1, unasked: 5 },
+  entries: [{ id: c1.id, concept: c1.concept, status: 'thin', best: 0 }]
+});
+eq('the latest mark wins, not the best ever', P.summary({ today: '2027-01-02' }).mastery, 0);
+eq('and the chart has both sessions', P.summary({ today: '2027-01-02' }).history.length, 2);
+
+eq('the patch length is remembered', P.setPatchDays(3), 3);
+eq('an unknown length is ignored', P.setPatchDays(9), 3);
+P.clear();
+eq('clearing forgets the sessions', P.summary({ today: '2027-01-02' }).sessions, 0);
+eq('and the patch length goes back to a week', P.patchDays(), 7);
 
 /* ---------- report ---------- */
 

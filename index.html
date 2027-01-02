@@ -33,35 +33,100 @@
 
   <main>
     <section id="start-screen" class="card">
-      <h1>Answer it out loud, not in options.</h1>
-      <p class="lede">Pick a chapter. The examiner asks one question at a time, and pushes back when your answer is thin.</p>
+      <!-- The home: what the saved answers add up to. It says nothing at all
+           until there is something real to say. dashboard.js fills it. -->
+      <section id="dash" class="dash">
+        <p id="dash-empty" class="dash-empty">Nothing saved yet. Your streak, mastery and today's plan fill in from the answers you give, and none of it is a sample.</p>
 
-      <label for="chapter">Chapter</label>
-      <select id="chapter"></select>
+        <div id="dash-stats" class="stats" hidden>
+          <div class="stat">
+            <span id="stat-streak" class="stat-num">0</span>
+            <span class="stat-cap">day streak</span>
+          </div>
+          <div class="stat">
+            <span id="stat-sessions" class="stat-num">0</span>
+            <span class="stat-cap">sessions</span>
+          </div>
+          <div class="stat">
+            <span id="stat-mastery" class="stat-num">—</span>
+            <span class="stat-cap">mastery</span>
+          </div>
+        </div>
 
-      <label class="toggle" for="speak-toggle">
-        <input id="speak-toggle" type="checkbox" checked>
-        <span>Read the questions out loud</span>
-      </label>
-      <p id="voice-hint" class="fine" hidden></p>
+        <section id="dash-plan" class="dash-block" hidden>
+          <div class="panel-head">
+            <span class="panel-title">Today's plan</span>
+            <span id="plan-meta" class="dash-meta"></span>
+          </div>
+          <ol id="plan-items" class="plan-items"></ol>
+          <p id="plan-note" class="dash-note" hidden></p>
+          <p class="dash-caption">Days until the exam</p>
+          <div id="dash-lengths" class="patch-lengths" role="group" aria-label="Days until the exam">
+            <button class="chip" type="button" data-days="1" aria-label="1 day">1</button>
+            <button class="chip" type="button" data-days="3" aria-label="3 days">3</button>
+            <button class="chip" type="button" data-days="7" aria-label="7 days">7</button>
+            <button class="chip" type="button" data-days="14" aria-label="14 days">14</button>
+            <button class="chip" type="button" data-days="30" aria-label="30 days">30</button>
+          </div>
+        </section>
 
-      <label for="voice" id="voice-label" hidden>Reading voice</label>
-      <select id="voice" hidden></select>
-      <button id="voice-hear" class="ghost" type="button" hidden>Hear this voice</button>
+        <section id="dash-mastery" class="dash-block" hidden>
+          <div class="panel-head">
+            <span class="panel-title">Mastery</span>
+            <span id="mastery-meta" class="dash-meta"></span>
+          </div>
+          <div id="mastery-rows" class="panel-rows" role="list" aria-label="Mastery by chapter"></div>
+          <p class="fine">Your latest answer on each concept: solid counts whole, getting there half, thin nothing.</p>
+        </section>
 
-      <details id="advanced" class="keybox">
-        <summary>Advanced <span class="hint">model and key</span></summary>
-        <label for="model">Model</label>
-        <select id="model">
-          <option value="gemini-flash-lite-latest">Flash Lite — default</option>
-          <option value="gemini-flash-latest">Flash — slower, more careful</option>
-        </select>
-        <label for="key">Gemini API key</label>
-        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key, or leave it empty">
-        <p class="fine">Leave it empty and the shared service runs the viva; a key is only needed if that service is down. A key stays in this tab for this session only: never saved, never committed, only sent to Google.</p>
-      </details>
+        <section id="dash-progress" class="dash-block" hidden>
+          <div class="panel-head">
+            <span class="panel-title">Progress</span>
+            <span id="progress-meta" class="dash-meta"></span>
+          </div>
+          <div id="progress-chart" class="chart"></div>
+          <p id="progress-note" class="fine"></p>
+        </section>
 
-      <button id="start-btn" class="primary">Start the viva</button>
+        <details id="dash-saved" class="saved" hidden>
+          <summary>Saved on this device</summary>
+          <p id="saved-line" class="fine"></p>
+          <button id="clear-progress" class="ghost" type="button">Clear saved progress</button>
+          <p id="clear-note" class="fine" hidden></p>
+        </details>
+      </section>
+
+      <div id="pick" class="pick">
+        <h1>Answer it out loud, not in options.</h1>
+        <p class="lede">Pick a chapter. The examiner asks one question at a time, and pushes back when your answer is thin.</p>
+
+        <label for="chapter">Chapter</label>
+        <select id="chapter"></select>
+
+        <label class="toggle" for="speak-toggle">
+          <input id="speak-toggle" type="checkbox" checked>
+          <span>Read the questions out loud</span>
+        </label>
+        <p id="voice-hint" class="fine" hidden></p>
+
+        <label for="voice" id="voice-label" hidden>Reading voice</label>
+        <select id="voice" hidden></select>
+        <button id="voice-hear" class="ghost" type="button" hidden>Hear this voice</button>
+
+        <details id="advanced" class="keybox">
+          <summary>Advanced <span class="hint">model and key</span></summary>
+          <label for="model">Model</label>
+          <select id="model">
+            <option value="gemini-flash-lite-latest">Flash Lite — default</option>
+            <option value="gemini-flash-latest">Flash — slower, more careful</option>
+          </select>
+          <label for="key">Gemini API key</label>
+          <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a key, or leave it empty">
+          <p class="fine">Leave it empty and the shared service runs the viva; a key is only needed if that service is down. A key stays in this tab for this session only: never saved, never committed, only sent to Google.</p>
+        </details>
+
+        <button id="start-btn" class="primary">Start the viva</button>
+      </div>
     </section>
 
     <section id="viva-screen" hidden>
@@ -169,7 +234,9 @@
   <script src="diagrams.js"></script>
   <script src="voice.js"></script>
   <script src="patch.js"></script>
+  <script src="progress.js"></script>
   <script src="gemini.js"></script>
+  <script src="dashboard.js"></script>
   <script src="app.js"></script>
   <script src="look.js"></script>
 </body>

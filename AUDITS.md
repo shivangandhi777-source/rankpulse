@@ -2,7 +2,7 @@
 
 Every feature is built, then audited, then fixed, then pushed. This is the running list: what the audit looked at, what it found, and what was done about it. Bad news is kept in, not tidied away.
 
-Test counts at the last full run: engine 130, browser 107, proxy 16 (plus 68 checks inside the proxy's own suite).
+Test counts at the last full run: engine 160, browser 127, proxy 16 (plus 68 checks inside the proxy's own suite).
 
 ## Weakness panel merge
 
@@ -137,3 +137,12 @@ After the owner looked at them: the drawing belongs at the explanation, not only
 - Question raised from a screenshot: two transcript lines carried the same answer word for word. Checked rather than assumed: the capture script typed the same string twice, so the screenshot was mine, not the app's.
 - Verified on the live page: with two different answers, the transcript holds two different lines, and the box is empty after each turn. `renderQuestion` has cleared the box all along; nothing carried over.
 - Still, a test now guards it, because a carried-over answer would be a bad bug: the box is empty when the next question loads after a typed answer, after a skipped question (with text left in the box), and after a spoken answer is sent.
+
+## The home dashboard (2 Jan 2027)
+
+- Found: the app had no home. A student landed on "pick a chapter", and when a session ended nothing was kept, so a streak or a plan could only have been invented. The Promise site he sent has a dashboard of sample numbers, which is the one thing he ruled out.
+- Built: `progress.js` writes down only what happened - a day with an answer in it, a session ended after at least one answer, the mark each concept got, the patch length - and `dashboard.js` reads it back as a streak, mastery per chapter and subject, one bar per session, and today's plan. The chapter picker and Start the viva stay, one action below the numbers.
+- Checked: a first visit shows no numbers at all, in one line. The browser test plays a real session, then reads the streak, the session count, the plan day, the mastery row and the chart bar back off the page and compares them with what was answered. A session ended before any answer leaves every one of them alone, and clearing takes two taps.
+- Open, not fixed: one chapter only, so the per-subject figure is a single row. The subject comes from `questions.js` (`subject`, `grade`) and groups correctly as chapters are added, but nothing has been seen with two subjects.
+- Open, not fixed: mastery is the latest answer on each concept. A concept answered well a month ago and badly today reads as badly today, which is the point, but a concept answered well and never revisited never decays either.
+- Note on screenshots: a full-page headless capture of the home dropped the patch-length chips once (a capture artefact - the element measures and paints correctly in an element-level shot). The live check was done with viewport screenshots instead.
