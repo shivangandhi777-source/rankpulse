@@ -50,6 +50,7 @@ Nothing to set up: the questions come from a small shared service that holds one
 - `diagrams.js` - six hand-built SVG drawings, one per concept, moved by CSS. No model, no key, no network; nothing to wait for.
 - `gemini.js` - the model-backed examiner. One function, sends the conversation, gets the next question back as JSON.
 - `questions.js` - the question bank: one chapter so far (Life Processes, Class 10 Science), each concept with the ideas a good answer contains and the follow-ups for a thin one.
+- `sheet.js` - the session as plain text: the concepts that came out thin, what each answer missed, and the patch day by day. Built from the scorecard and the patch, so it cannot say anything the session did not.
 - `progress.js` - what the dashboard remembers between visits: the days with an answer in them, each session that got one, the mark on each concept, and the patch length. `localStorage` only, no account.
 - `dashboard.js` - the home screen: streak, today's plan, mastery per chapter and subject, one bar per session.
 - `tests/` - the engine and the whole page, driven the way a student drives it. See below.
@@ -75,6 +76,7 @@ Nothing here is a sample. A first visit shows no numbers at all: one line says t
 - A score ring: the session score forms as you answer, top right of the viva, and lands big on the summary. It is the same figure as the grip line, from the same scorecard.
 - Reads each question out loud, and hears the answer: press "Answer out loud", speak, and the words land in the answer box, editable, waiting for Send answer. Nothing is sent on its own, so a misheard word is fixed before it is scored. A switch turns the reading out loud off.
 - Skip: a question you cannot answer moves on without being scored. The concept stays unasked, not thin, and the panel says so.
+- A study sheet: one click on the summary copies the whole session as plain text, the concepts that came out thin, what each answer missed, and the patch day by day with its dates. If the browser will not use the clipboard, the same words sit under **Read it here**, selected, so they can still be copied by hand.
 - Drawn concepts: once an answer is scored and the examiner moves on, the concept just answered is explained under the question, with its drawing. The summary repeats them, weakest first. Six of them, hand-drawn in SVG: no model, no key, no network, eight seconds, looping. Nothing is drawn while the question it answers is still open, and a follow-up on the same concept keeps the drawing back: a picture of the answer mid-question would be the hint this app refuses to give.
 - Typing still works everywhere, and a browser with no microphone gets no microphone button.
 

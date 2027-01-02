@@ -225,6 +225,11 @@
     var attempted = summary && summary.attempted ? summary.attempted : 0;
     var percent = attempted ? Math.max(0, Math.min(100, summary.grip)) : 0;
 
+    /* A score of nothing is not a score. Until an answer has been marked the
+       ring is not on screen at all: the viva opens on the question, not on a
+       dash where a score will be, and an empty session ends without one. */
+    host.hidden = !attempted;
+
     if (fill) fill.setAttribute('stroke-dashoffset', (circumference * (1 - percent / 100)).toFixed(2));
     if (label) label.textContent = attempted ? percent + '%' : '—';
     host.dataset.tone = !attempted ? 'none' : percent >= 67 ? 'good' : percent >= 34 ? 'mid' : 'low';
@@ -370,6 +375,9 @@
   function renderQuestion(turn) {
     el.question.textContent = turn.question;
     el.question.dataset.kind = turn.kind || 'question';
+    delete el.question.dataset.pending;
+    /* Skip is a control over a question. Before there is one it is not here. */
+    if (el.skip) el.skip.hidden = false;
     state.asked += 1;
     el.counter.textContent = 'Question ' + state.asked + (turn.kind === 'pushback' ? ' · follow-up' : '');
     el.answer.value = '';
@@ -456,6 +464,13 @@
     buildRing(el.ringLive, RING_SIZES.small);
     setRing(el.ringLive, state.scorecard.summary(), 'Session score so far');
     show('viva-screen');
+    /* Nothing on this screen can do anything until a question is up: no Skip to
+       press, no score ring, and no question left over from the last session. */
+    if (el.skip) el.skip.hidden = true;
+    el.question.textContent = '';
+    el.question.dataset.kind = 'question';
+    el.question.dataset.pending = 'true';
+    if (el.sheet) el.sheet.hidden = true;
     setStatus(state.useModel ? 'Using the model.' : 'Built-in examiner. No key needed.');
     nextTurn();
   }
@@ -546,10 +561,10 @@
   /* ---------- the study patch ---------- */
 
   function renderPatch(summary) {
-    if (!el.patch) return;
+    if (!el.patch) return null;
     if (!state.scorecard || !summary || !summary.attempted) {
       el.patch.hidden = true;
-      return;
+      return null;
     }
     el.patch.hidden = false;
     var patch = NS.Patch.build(state.scorecard, state.patchDays);
@@ -585,6 +600,8 @@
       li.appendChild(task);
       el.patchPlan.appendChild(li);
     });
+
+    return patch;
   }
 
   function choosePatchLength(days) {
@@ -601,6 +618,74 @@
        saved length always agree. */
     if (NS.Dashboard) NS.Dashboard.setPatchDays(length);
     if (state.scorecard) renderPatch(state.scorecard.summary());
+  }
+
+  /* ---------- the study sheet ---------- */
+
+  /* The session as plain text, built once when it ends, so what lands on the
+     clipboard is the session that just happened rather than a live re-reading
+     of a scorecard the student might change afterwards. */
+  function renderSheet(summary, patch) {
+    if (!el.sheet) return;
+    var open = Boolean(summary && summary.attempted && NS.Sheet);
+    el.sheet.hidden = !open;
+    if (!open) return;
+
+    el.sheetText.value = NS.Sheet.build({
+      chapter: NS.findChapter(state.chapterId),
+      date: new Date(),
+      questions: state.questions,
+      pushbacks: state.pushbacks,
+      summary: summary,
+      entries: state.scorecard ? state.scorecard.entries : [],
+      patch: patch,
+      url: location.origin + location.pathname
+    });
+    el.sheetStatus.textContent = '';
+    if (el.sheetMore) el.sheetMore.open = false;
+  }
+
+  /* The sheet is the whole session, so the box is as tall as the words in it:
+     no second scrollbar inside the page, and nothing left out of sight. */
+  function sizeSheet() {
+    if (!el.sheetText || el.sheetMore && !el.sheetMore.open) return;
+    el.sheetText.style.height = 'auto';
+    el.sheetText.style.height = (el.sheetText.scrollHeight + 2) + 'px';
+  }
+
+  /* The clipboard is the point, but it is not guaranteed: a browser can refuse
+     it, and a page opened from a file has no permission at all. Then the sheet
+     goes on screen, selected, so it can still be copied by hand. */
+  function copySheet() {
+    if (!el.sheetText) return;
+    var text = el.sheetText.value;
+    if (!text) return;
+
+    var copied = function () {
+      el.sheetStatus.textContent = 'Copied. Paste it into your notes, or read it below.';
+    };
+
+    var byHand = function () {
+      if (el.sheetMore) el.sheetMore.open = true;
+      el.sheetStatus.textContent = 'This browser will not copy for me. The sheet is below: select it and copy.';
+      window.setTimeout(function () {
+        sizeSheet();
+        el.sheetText.focus();
+        el.sheetText.select();
+        /* Selecting all of it leaves the box scrolled to the last day; the
+           sheet is meant to be read from the top. */
+        el.sheetText.scrollTop = 0;
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        if (ok) el.sheetStatus.textContent = 'Copied. The sheet is below as well.';
+      }, 0);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(copied, byHand);
+    } else {
+      byHand();
+    }
   }
 
   /* ---------- the explanation after an answer ---------- */
@@ -745,12 +830,19 @@
       el.summaryGrip.hidden = true;
     }
 
+    /* A session that ended before anything was answered has no count and no
+       score to show: the one line below says what happened instead. */
+    if (el.summaryLine) el.summaryLine.hidden = state.questions === 0;
+    if (el.summaryRingWrap) el.summaryRingWrap.hidden = !(summary && summary.attempted);
+
     if (summary) {
       buildRing(el.ringSummary, RING_SIZES.large);
       setRing(el.ringSummary, summary, 'Session score');
       buildPanel(el.summaryPanel, state.scorecard);
       if (!summary.attempted) {
-        el.summaryWeak.textContent = 'You ended before answering anything, so there is nothing to score yet.';
+        el.summaryWeak.textContent = state.questions
+          ? 'The examiner could not match those answers to a concept in this chapter, so there is nothing to score yet.'
+          : 'You ended before answering anything, so there is nothing to score yet.';
       } else if (summary.weak.length) {
         el.summaryWeak.textContent = 'Revise first: ' + summary.weak.join(', ') + '.';
       } else {
@@ -759,7 +851,8 @@
       el.summaryWeak.hidden = false;
     }
 
-    renderPatch(summary);
+    var patch = renderPatch(summary);
+    renderSheet(summary, patch);
     renderDrawn(summary);
     saveSession(summary);
     if (NS.Dashboard) NS.Dashboard.render();
@@ -825,6 +918,13 @@
       transcript: $('transcript'),
       status: $('status'),
       summaryCount: $('summary-count'),
+      summaryLine: $('summary-line'),
+      summaryRingWrap: $('summary-ring-wrap'),
+      sheet: $('sheet'),
+      sheetBtn: $('sheet-btn'),
+      sheetStatus: $('sheet-status'),
+      sheetMore: $('sheet-more'),
+      sheetText: $('sheet-text'),
       summaryCountWord: $('summary-count-word'),
       summaryPushbacks: $('summary-pushbacks'),
       summaryPushbackWord: $('summary-pushback-word'),
@@ -887,6 +987,8 @@
     el.send.addEventListener('click', submitAnswer);
     if (el.skip) el.skip.addEventListener('click', skipQuestion);
     el.end.addEventListener('click', endSession);
+    if (el.sheetBtn) el.sheetBtn.addEventListener('click', copySheet);
+    if (el.sheetMore) el.sheetMore.addEventListener('toggle', sizeSheet);
     el.again.addEventListener('click', restart);
     el.answer.addEventListener('keydown', function (event) {
       if (event.key === 'Enter' && !event.shiftKey) {
