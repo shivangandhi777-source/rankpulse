@@ -422,6 +422,23 @@ try {
   check('a browser that refuses the clipboard gets the text on screen', blocked.folded && blocked.visible, JSON.stringify(blocked));
   check('with the whole sheet selected for a manual copy', blocked.selected, JSON.stringify(blocked));
   check('and a line saying what to do', /select it and copy/.test(blocked.status), blocked.status);
+
+  /* a clipboard that neither resolves nor rejects must not leave the button
+     silent: the text is offered anyway, after a moment */
+  const hung = await evaluate(`(async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: function () { return new Promise(function () {}); } }
+    });
+    document.execCommand = function () { return false; };
+    document.getElementById('sheet-btn').click();
+    await new Promise((r) => setTimeout(r, 1500));
+    return {
+      status: document.getElementById('sheet-status').textContent,
+      folded: document.getElementById('sheet-more').open
+    };
+  })()`);
+  check('a clipboard that never answers still hands the sheet over', hung.folded && /did not answer/.test(hung.status), JSON.stringify(hung));
   check('the box is as tall as the sheet, and opens at the top', blocked.tall >= blocked.words - 4 && blocked.at === 0, JSON.stringify(blocked));
   await shot('06b-study-sheet-390');
 
@@ -1066,6 +1083,52 @@ try {
   }))()`);
   check('the second tap erases it and the home says so', !cleared.stats && cleared.empty && cleared.stored === null, JSON.stringify(cleared));
   await shot('11-home-cleared-390');
+
+  /* ---------- the first seconds of a viva (2 Jan 2027) ---------- */
+
+  /* The shared service takes a few seconds to write the first question. Until
+     it lands there is nothing to skip, nothing to score and no question, so
+     none of them is on screen, and nothing is left over from the last session. */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.RANKPULSE_VIVA_PROXY = 'https://stub.invalid/api/viva';
+    window.fetch = function () {
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve(new Response(JSON.stringify({ ok: true, data: { question: 'What does a stoma do in a leaf, and what controls how wide it is?', kind: 'question', concept: 'Gas exchange in a leaf' } }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }, 600);
+      });
+    };
+  ` });
+  await send('Page.navigate', { url: URL_BASE + '?pending=' + Date.now() });
+  await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load with a slow service');
+  await evaluate('window.localStorage.removeItem("rankpulse.progress.v1")');
+  await evaluate('document.getElementById("start-btn").click()');
+  const pending = await evaluate(`(() => ({
+    viva: !document.getElementById('viva-screen').hidden,
+    pending: document.getElementById('question').dataset.pending || '',
+    question: document.getElementById('question').textContent,
+    counter: document.getElementById('counter').textContent,
+    skipHidden: document.getElementById('skip-btn').hidden,
+    ringHidden: document.getElementById('ring-live').hidden,
+    status: document.getElementById('status').textContent
+  }))()`);
+  check('the viva opens while the first question is being written, and says so',
+    pending.viva && pending.pending === 'true' && pending.question === '', JSON.stringify(pending));
+  check('no counter and no Skip before there is a question', pending.counter === '' && pending.skipHidden === true, JSON.stringify(pending));
+  check('no score ring before the first answer', pending.ringHidden === true, JSON.stringify(pending));
+  check('and the status says the examiner is being asked', /Asking the examiner/.test(pending.status), pending.status);
+  await shot('12-viva-pending-390');
+
+  await until('document.getElementById("question").textContent.length > 10', 'the delayed first question');
+  const landed = await evaluate(`(() => ({
+    pending: document.getElementById('question').dataset.pending || '',
+    counter: document.getElementById('counter').textContent,
+    skipHidden: document.getElementById('skip-btn').hidden,
+    ringHidden: document.getElementById('ring-live').hidden
+  }))()`);
+  check('when the question lands, the counter and Skip arrive with it',
+    landed.pending === '' && /Question 1/.test(landed.counter) && landed.skipHidden === false, JSON.stringify(landed));
+  check('and the ring still waits for a mark', landed.ringHidden === true, JSON.stringify(landed));
 
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 

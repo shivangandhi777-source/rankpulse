@@ -467,6 +467,7 @@
     /* Nothing on this screen can do anything until a question is up: no Skip to
        press, no score ring, and no question left over from the last session. */
     if (el.skip) el.skip.hidden = true;
+    el.counter.textContent = '';
     el.question.textContent = '';
     el.question.dataset.kind = 'question';
     el.question.dataset.pending = 'true';
@@ -661,13 +662,16 @@
     var text = el.sheetText.value;
     if (!text) return;
 
-    var copied = function () {
-      el.sheetStatus.textContent = 'Copied. Paste it into your notes, or read it below.';
-    };
+    var finished = false;
 
-    var byHand = function () {
+    /* The sheet goes on screen, selected, and the browser gets one more try at
+       the clipboard by itself. This is the route when the clipboard refuses,
+       and the route when it never answers at all. */
+    var byHand = function (message) {
+      if (finished) return;
+      finished = true;
       if (el.sheetMore) el.sheetMore.open = true;
-      el.sheetStatus.textContent = 'This browser will not copy for me. The sheet is below: select it and copy.';
+      el.sheetStatus.textContent = message;
       window.setTimeout(function () {
         sizeSheet();
         el.sheetText.focus();
@@ -682,9 +686,24 @@
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(copied, byHand);
+      /* A clipboard write can hang instead of failing: the document is not
+         focused, or a permission prompt is waiting behind the page. A button
+         that does nothing is worse than one that offers the text, so the
+         promise gets a moment and then the sheet is put on screen anyway. */
+      var timer = window.setTimeout(function () {
+        byHand('The clipboard did not answer. The sheet is below: select it and copy.');
+      }, 1200);
+      navigator.clipboard.writeText(text).then(function () {
+        window.clearTimeout(timer);
+        if (finished) return;
+        finished = true;
+        el.sheetStatus.textContent = 'Copied. Paste it into your notes, or read it below.';
+      }, function () {
+        window.clearTimeout(timer);
+        byHand('This browser will not copy for me. The sheet is below: select it and copy.');
+      });
     } else {
-      byHand();
+      byHand('This browser will not copy for me. The sheet is below: select it and copy.');
     }
   }
 
