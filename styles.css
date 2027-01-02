@@ -682,6 +682,153 @@ button {
 
 .patch-day[data-state="thin"] .patch-day-concept { color: var(--thin-ink); }
 
+/* ---------- the home dashboard ----------
+ *
+ * The page opens on what the saved answers add up to: a streak, a plan for
+ * today, mastery per chapter and subject, and the shape of the last few
+ * sessions. Same desk as the rest of the app - hairlines, one serif for the
+ * figures that carry meaning, one grotesque for the labels - and it says
+ * nothing at all until there is something real to say.
+ */
+
+.dash { margin: 0; }
+
+.dash.is-empty { margin-bottom: 18px; }
+
+.dash-empty {
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.dash-block { margin-top: 22px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.stat {
+  padding: 0 14px;
+  border-left: 1px solid var(--line-soft);
+  min-width: 0;
+}
+
+.stat:first-child { padding-left: 0; border-left: none; }
+
+.stat-num {
+  display: block;
+  font-family: var(--serif);
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-cap {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+.dash-meta { font-size: 12px; color: var(--ink-muted); }
+
+.dash-caption {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin: 14px 0 0;
+}
+
+.dash-note {
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+  margin: 0 0 4px;
+}
+
+.plan-items { list-style: none; margin: 2px 0 0; padding: 0; }
+
+.plan-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.plan-item:first-child { border-top: none; }
+
+.plan-no {
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+
+.plan-task { margin: 0; font-size: 14px; line-height: 1.45; }
+
+.plan-concept { font-weight: 600; color: var(--ink); }
+.plan-item[data-state="thin"] .plan-concept { color: var(--thin-ink); }
+.plan-item[data-state="partial"] .plan-concept { color: var(--mid-ink); }
+
+/* The mastery rows reuse the concept row from the panel: same grid, same bar,
+   same state colours, so a bar means the same thing wherever it appears. */
+#mastery-rows .concept { padding: 5px 0; }
+
+.chart { margin: 2px 0 0; }
+
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 84px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.chart-bar {
+  flex: 1 1 0;
+  min-width: 5px;
+  max-width: 32px;
+  border-radius: 3px 3px 0 0;
+  background: var(--unasked);
+}
+
+.chart-bar[data-tone="good"] { background: var(--solid); }
+.chart-bar[data-tone="mid"] { background: var(--mid); }
+.chart-bar[data-tone="low"] { background: var(--thin); }
+
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  margin-top: 5px;
+}
+
+.saved {
+  margin-top: 22px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 10px;
+}
+
+.saved summary { cursor: pointer; font-size: 12.5px; color: var(--ink-muted); }
+.saved summary:hover { color: var(--ink); }
+.saved .ghost { margin-top: 10px; }
+
+/* With the dashboard above it, the picker is the action rather than the top of
+   the page: a hairline separates them instead of a second card. */
+.dash:not(.is-empty) + .pick {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
 /* ---------- voice ---------- */
 
 .toggle {

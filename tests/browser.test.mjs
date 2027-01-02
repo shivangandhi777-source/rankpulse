@@ -857,6 +857,123 @@ try {
   check('no cue while the examiner is speaking', duringSpeech === 0, String(duringSpeech));
   await evaluate('window.__speaking = false');
 
+  /* ---------- the home dashboard (2 Jan 2027) ---------- */
+
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.RANKPULSE_VIVA_PROXY = "";' });
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await send('Page.navigate', { url: URL_BASE + '?dash=1' });
+  await until('document.readyState === "complete" && !!window.RankPulse', 'page load for the dashboard');
+  await evaluate('window.localStorage.removeItem("rankpulse.progress.v1")');
+  await send('Page.navigate', { url: URL_BASE + '?dash=2' });
+  await until('document.readyState === "complete" && !!window.RankPulse', 'clean page load for the dashboard');
+
+  const emptyDash = await evaluate(`(() => ({
+    empty: !document.getElementById('dash-empty').hidden,
+    emptyText: document.getElementById('dash-empty').textContent,
+    stats: !document.getElementById('dash-stats').hidden,
+    plan: !document.getElementById('dash-plan').hidden,
+    mastery: !document.getElementById('dash-mastery').hidden,
+    progress: !document.getElementById('dash-progress').hidden,
+    saved: !document.getElementById('dash-saved').hidden
+  }))()`);
+  check('a first-time home shows no numbers at all',
+    !emptyDash.stats && !emptyDash.plan && !emptyDash.mastery && !emptyDash.progress && !emptyDash.saved,
+    JSON.stringify(emptyDash));
+  check('and it says why, in one line', emptyDash.empty && /none of it is a sample/.test(emptyDash.emptyText), emptyDash.emptyText);
+  await shot('09-home-empty-390');
+
+  /* a real session: four thin answers, then the session is ended */
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'a question from the clean home');
+  for (let i = 0; i < 4; i += 1) {
+    await evaluate(`(() => { document.getElementById('answer').value = 'It just happens somehow.'; document.getElementById('send-btn').click(); })()`);
+    await sleep(160);
+    await until('!document.getElementById("send-btn").disabled', 'thin answer ' + i);
+  }
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'summary of the thin session');
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'home after the session');
+  await sleep(150);
+
+  const home = await evaluate(`(() => ({
+    streak: document.getElementById('stat-streak').textContent,
+    sessions: document.getElementById('stat-sessions').textContent,
+    mastery: document.getElementById('stat-mastery').textContent,
+    statsShown: !document.getElementById('dash-stats').hidden,
+    emptyHidden: document.getElementById('dash-empty').hidden,
+    planShown: !document.getElementById('dash-plan').hidden,
+    planMeta: document.getElementById('plan-meta').textContent,
+    planItems: Array.from(document.querySelectorAll('#plan-items .plan-item')).map((li) => li.textContent),
+    masteryShown: !document.getElementById('dash-mastery').hidden,
+    masteryRows: Array.from(document.querySelectorAll('#mastery-rows .concept')).map((r) => ({
+      name: r.querySelector('.concept-name').textContent,
+      state: r.dataset.state,
+      fill: r.querySelector('.concept-fill').style.width
+    })),
+    bars: document.querySelectorAll('#progress-chart .chart-bar').length,
+    chartLabel: document.getElementById('progress-chart').getAttribute('aria-label'),
+    saved: document.getElementById('saved-line').textContent,
+    stored: JSON.parse(window.localStorage.getItem('rankpulse.progress.v1') || 'null')
+  }))()`);
+  check('the home counts the session that was just ended', home.statsShown && home.sessions === '1', home.sessions);
+  check('and the day it was answered', home.streak === '1', home.streak);
+  check('the empty line is gone', home.emptyHidden === true);
+  check('mastery is a real figure, not a placeholder', /^\d+%$/.test(home.mastery), home.mastery);
+  check('the plan names its day', /^Day 1 of 7$/.test(home.planMeta), home.planMeta);
+  check('and holds up to three things to do', home.planShown && home.planItems.length >= 1 && home.planItems.length <= 3, String(home.planItems.length));
+  check('each plan item is a task, not a label', home.planItems.every((t) => t.length > 40), JSON.stringify(home.planItems).slice(0, 140));
+  check('mastery has a row per chapter', home.masteryRows.length === 1 && /Life Processes/.test(home.masteryRows[0].name), JSON.stringify(home.masteryRows));
+  check('the mastery bar is filled from the marks', home.masteryRows[0].fill !== '', home.masteryRows[0].fill);
+  check('the chart has one bar per session', home.bars === 1, String(home.bars));
+  check('the chart says what it is showing', /per cent/.test(home.chartLabel || ''), home.chartLabel);
+  check('the saved note says where the numbers live', /this browser only/.test(home.saved), home.saved);
+  check('nothing was written down that was not answered',
+    home.stored && home.stored.sessions.length === 1 && home.stored.sessions[0].questions === 4,
+    JSON.stringify(home.stored && home.stored.sessions[0] && home.stored.sessions[0].questions));
+  await shot('10-home-after-session-390');
+
+  /* the patch length, from the home screen */
+  await evaluate(`document.querySelector('#dash-lengths .chip[data-days="3"]').click()`);
+  await sleep(200);
+  const shortened = await evaluate(`(() => ({
+    meta: document.getElementById('plan-meta').textContent,
+    on: Array.from(document.querySelectorAll('#dash-lengths .chip')).filter((c) => c.classList.contains('is-on')).map((c) => c.dataset.days),
+    stored: JSON.parse(window.localStorage.getItem('rankpulse.progress.v1')).patchDays
+  }))()`);
+  check('picking 3 days rebuilds today’s plan at 3 days', shortened.meta === 'Day 1 of 3', shortened.meta);
+  check('the chip shows the pick and the pick is saved', shortened.on.join(',') === '3' && shortened.stored === 3, JSON.stringify(shortened));
+
+  /* a session ended before any answer must not move a single number */
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'a question for the empty session');
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'the empty session summary');
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'home after the empty session');
+  const afterEmpty = await evaluate(`(() => ({
+    sessions: document.getElementById('stat-sessions').textContent,
+    stored: JSON.parse(window.localStorage.getItem('rankpulse.progress.v1')).sessions.length
+  }))()`);
+  check('an empty session adds nothing to the dashboard', afterEmpty.sessions === '1' && afterEmpty.stored === 1, JSON.stringify(afterEmpty));
+
+  /* clearing it takes two taps on purpose */
+  await evaluate('document.getElementById("dash-saved").open = true');
+  await sleep(120);
+  await evaluate('document.getElementById("clear-progress").click()');
+  await sleep(120);
+  const armed = await evaluate('({ text: document.getElementById("clear-progress").textContent, stored: window.localStorage.getItem("rankpulse.progress.v1") })');
+  check('the first tap only arms the clear', /Tap again/.test(armed.text) && armed.stored !== null, JSON.stringify(armed));
+  await evaluate('document.getElementById("clear-progress").click()');
+  await sleep(180);
+  const cleared = await evaluate(`(() => ({
+    stats: !document.getElementById('dash-stats').hidden,
+    empty: !document.getElementById('dash-empty').hidden,
+    stored: window.localStorage.getItem('rankpulse.progress.v1')
+  }))()`);
+  check('the second tap erases it and the home says so', !cleared.stats && cleared.empty && cleared.stored === null, JSON.stringify(cleared));
+  await shot('11-home-cleared-390');
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   if (failures.length) {

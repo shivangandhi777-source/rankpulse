@@ -522,6 +522,9 @@
        agree with the grip figure, which counts the concepts they actually reached. */
     state.questions += 1;
     if (turn.kind === 'pushback') state.pushbacks += 1;
+    /* The day counts as practised here, when the answer is given: a student who
+       answers and then closes the tab still practised today. */
+    if (NS.Progress) NS.Progress.recordAnswer();
 
     var entry = state.scorecard ? state.scorecard.find(turn.conceptId || turn.concept) : null;
     state.lastAnswered = entry ? { id: entry.id, concept: entry.concept, ideas: entry.ideas } : null;
@@ -588,9 +591,15 @@
     var length = Number(days);
     if (NS.Patch.LENGTHS.indexOf(length) === -1) return;
     state.patchDays = length;
-    Array.prototype.forEach.call(el.patch.querySelectorAll('.chip'), function (chip) {
-      chip.classList.toggle('is-on', Number(chip.dataset.days) === length);
-    });
+    if (NS.Progress) NS.Progress.setPatchDays(length);
+    if (el.patch) {
+      Array.prototype.forEach.call(el.patch.querySelectorAll('.chip'), function (chip) {
+        chip.classList.toggle('is-on', Number(chip.dataset.days) === length);
+      });
+    }
+    /* The home screen asks the same question, so the two sets of chips and the
+       saved length always agree. */
+    if (NS.Dashboard) NS.Dashboard.setPatchDays(length);
     if (state.scorecard) renderPatch(state.scorecard.summary());
   }
 
@@ -682,6 +691,30 @@
     el.drawn.hidden = !el.drawnList.children.length;
   }
 
+  /* ---------- what the dashboard keeps ---------- */
+
+  /* One record per session that got at least one answer, with the marks the
+     scorecard gave. A session ended before anything was answered writes nothing:
+     there is no such thing as a session worth remembering that taught nobody
+     anything. */
+  function saveSession(summary) {
+    if (!NS.Progress || !summary || !summary.attempted) return;
+    var chapter = NS.findChapter(state.chapterId) || {};
+    NS.Progress.recordSession({
+      chapterId: state.chapterId,
+      chapterTitle: chapter.title || '',
+      subject: chapter.subject || '',
+      questions: state.questions,
+      pushbacks: state.pushbacks,
+      grip: summary.grip,
+      attempted: summary.attempted,
+      counts: summary.counts,
+      entries: (state.scorecard ? state.scorecard.entries : []).map(function (entry) {
+        return { id: entry.id, concept: entry.concept, status: entry.status, best: entry.best };
+      })
+    });
+  }
+
   function endSession() {
     /* Any answer still in flight belongs to the session that just ended. */
     state.session += 1;
@@ -728,6 +761,8 @@
 
     renderPatch(summary);
     renderDrawn(summary);
+    saveSession(summary);
+    if (NS.Dashboard) NS.Dashboard.render();
 
     show('summary-screen');
   }
@@ -746,6 +781,8 @@
     hideExplanation();
     show('start-screen');
     setStatus('');
+    /* Home again: the session just ended is in the numbers now. */
+    if (NS.Dashboard) NS.Dashboard.render();
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -827,6 +864,14 @@
     }
 
     buildRing(el.ringLive, RING_SIZES.small);
+
+    /* The dashboard reads what was saved and nothing else. It goes up before
+       the first viva, so the page opens on the student's own numbers. */
+    state.patchDays = NS.Progress ? NS.Progress.patchDays() : state.patchDays;
+    if (NS.Dashboard) {
+      NS.Dashboard.init({ choose: choosePatchLength });
+      NS.Dashboard.render();
+    }
 
     if (el.patch) {
       el.patch.addEventListener('click', function (event) {
