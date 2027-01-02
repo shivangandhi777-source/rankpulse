@@ -49,7 +49,7 @@ Nothing to set up: the questions come from a small shared service that holds one
 - `voice.js` - the browser's own speech synthesis and speech recognition, with a typed fallback where a browser has neither. No service, no key.
 - `diagrams.js` - six hand-built SVG drawings, one per concept, moved by CSS. No model, no key, no network; nothing to wait for.
 - `gemini.js` - the model-backed examiner. One function, sends the conversation, gets the next question back as JSON.
-- `questions.js` - the question bank: one chapter so far (Life Processes, Class 10 Science), each concept with the ideas a good answer contains and the follow-ups for a thin one.
+- `questions.js` - the question bank: five chapters across three subjects (Science, History, Mathematics), each concept with the ideas a good answer contains and the follow-ups for a thin one. Life Processes (Class 10 Science) is the one the demo runs on.
 - `sheet.js` - the session as plain text: the concepts that came out thin, what each answer missed, and the patch day by day. Built from the scorecard and the patch, so it cannot say anything the session did not.
 - `progress.js` - what the dashboard remembers between visits: the days with an answer in them, each session that got one, the mark on each concept, and the patch length. `localStorage` only, no account.
 - `dashboard.js` - the home screen: streak, today's plan, mastery per chapter and subject, one bar per session.
@@ -83,7 +83,8 @@ Nothing here is a sample. A first visit shows no numbers at all: one line says t
 ## What does not work yet
 
 - The glowing orb while listening.
-- One chapter only.
+- Five chapters, three subjects, and the marks on the four new ones have not been through a real class yet. The idea lists are the app's own reading of the NCERT text.
+- Drawings exist for the six Life Processes concepts only; a concept from another chapter is explained in words and has no picture.
 - Nothing, for the typed viva: it is live end to end.
 
 ## Audits
