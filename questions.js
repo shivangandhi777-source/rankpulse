@@ -61,7 +61,7 @@
             ask: 'The enzyme in your mouth works well there. Why does it stop working once the food reaches your stomach?'
           },
           {
-            missing: ['villi', 'absorption'],
+            missing: ['villi'],
             ask: 'By the end of the small intestine the starch is sugar. What is the surface doing to get that sugar into you, and why is it folded?'
           }
         ],

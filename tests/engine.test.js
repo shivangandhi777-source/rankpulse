@@ -426,10 +426,6 @@ check('three subjects are on offer', new Set(BANK.chapters.map((c) => c.subject)
 
 BANK.chapters.forEach((c) => {
   const problems = [];
-  /* Life Processes is frozen while the demo is recorded against it, so it gets
-     the bank-wide checks and not this one. Its starch follow-up names
-     "absorption", which is not in that concept's ideas list: harmless, because
-     the follow-up still triggers on "villi", and not touched for that reason. */
   if (c.concepts.length !== 6) problems.push('concepts ' + c.concepts.length);
   if (!c.title || !c.short || !c.subject || !c.grade) problems.push('missing title/short/subject/grade');
   if (c.short && c.short.length > 25) problems.push('short label too long for the picker: ' + c.short);
@@ -455,12 +451,7 @@ BANK.chapters.forEach((c) => {
       problems.push((x.id || '?') + ': an idea cannot be matched from a good answer: ' + x.ideas.filter((i) => said.indexOf(i) === -1).join(', '));
     }
   });
-  if (c.id === 'life-processes') {
-    const frozen = problems.filter((p) => !/absorption|follow-up asks for an idea/.test(p));
-    check('the demo chapter is still complete', frozen.length === 0, frozen.join(' | '));
-  } else {
-    check(c.id + ': complete, and every follow-up names its own ideas', problems.length === 0, problems.slice(0, 4).join(' | '));
-  }
+  check(c.id + ': complete, and every follow-up names its own ideas', problems.length === 0, problems.slice(0, 4).join(' | '));
 });
 
 /* A whole session on each new chapter, answered well: every concept has to be
