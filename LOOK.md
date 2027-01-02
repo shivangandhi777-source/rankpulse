@@ -5,13 +5,14 @@ cream paper screen with no font loaded.
 
 ## What this branch does
 
-One page, two looks, switched from the footer or from the URL:
+One page, two looks, switched from the footer or from the URL. He picked both,
+so slate is the default and paper stays one tap away:
 
-- `?look=paper` (default) - the warm exam paper that shipped, with the defects
-  below fixed.
-- `?look=slate` - the dark slate from the approved brief: warm ink on grey
-  slate, one warm light for the voice, and a score ring that fills and carries
-  the colour of the score.
+- slate (default, what loads) - the dark slate from the approved brief: warm ink
+  on grey slate, one warm light for the voice, and a score ring that fills and
+  carries the colour of the score.
+- `?look=paper`, or the Paper button in the footer - the warm exam paper that
+  shipped, with the defects below fixed.
 
 Both looks share the same fixes, so the palette is the only thing that differs:
 

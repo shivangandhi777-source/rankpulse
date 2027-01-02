@@ -7,16 +7,17 @@
   <meta name="description" content="A voice-first oral exam examiner: it asks, you answer, it pushes back, then it scores the session and builds a 30-day patch.">
   <link rel="icon" type="image/svg+xml" href="favicon-light.svg">
   <script>
-    /* The look and the face are decided before the first paint, so a slate page
-       never flashes paper. Both come from the URL on this branch: ?look=slate,
-       ?font=literata, ?font=spectral. */
+    /* The look is decided before the first paint, so slate never flashes paper.
+       Slate is what loads; paper is the option in the footer, and ?look=paper or
+       ?look=slate still wins for a link. The face can be swapped with ?font= for
+       a look at the candidates. */
     (function () {
       var root = document.documentElement;
       var look = /[?&]look=(paper|slate)/.exec(location.search);
       var face = /[?&]font=(newsreader|literata|spectral)/.exec(location.search);
       try {
-        root.dataset.look = look ? look[1] : (window.localStorage.getItem('rankpulse.look') || 'paper');
-      } catch (e) { root.dataset.look = look ? look[1] : 'paper'; }
+        root.dataset.look = look ? look[1] : (window.localStorage.getItem('rankpulse.look') || 'slate');
+      } catch (e) { root.dataset.look = look ? look[1] : 'slate'; }
       if (face) root.dataset.font = face[1];
     })();
   </script>
