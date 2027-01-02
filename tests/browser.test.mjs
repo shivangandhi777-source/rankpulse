@@ -957,6 +957,18 @@ try {
   }))()`);
   check('an empty session adds nothing to the dashboard', afterEmpty.sessions === '1' && afterEmpty.stored === 1, JSON.stringify(afterEmpty));
 
+  /* the summary's patch chips and the home screen's are two rows of the same
+     thing: hiding one must never hide the other */
+  const lengthRows = await evaluate(`(() => {
+    const row = document.getElementById('dash-lengths');
+    return {
+      display: getComputedStyle(row).display,
+      heights: Array.from(row.querySelectorAll('.chip')).map((c) => Math.round(c.getBoundingClientRect().height))
+    };
+  })()`);
+  check('the home keeps its patch-length chips when a patch is empty',
+    lengthRows.display !== 'none' && lengthRows.heights.every((h) => h > 20), JSON.stringify(lengthRows));
+
   /* clearing it takes two taps on purpose */
   await evaluate('document.getElementById("dash-saved").open = true');
   await sleep(120);
