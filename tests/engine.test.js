@@ -169,6 +169,18 @@ const solidSheet = NS.Sheet.build({
   entries: solidCard.entries,
   patch: NS.Patch.build(solidCard, 7)
 });
+const rescued = NS.Sheet.build({
+  chapter: chapter,
+  date: new Date(2027, 0, 2),
+  questions: 2,
+  pushbacks: 1,
+  summary: { attempted: 1, grip: 50, counts: { solid: 0, partial: 1, thin: 0, unasked: 5 } },
+  entries: [card.find(third.id)],
+  patch: NS.Patch.build({ entries: [card.find(third.id)] }, 7)
+});
+check('a concept that only came right after a follow-up says exactly that',
+  /turned up after the follow-up, not in your first answer/.test(rescued), rescued.split('\n').slice(0, 12).join(' | '));
+
 check('a session where everything held up says there is nothing to patch',
   /Nothing came out thin/.test(solidSheet) && /NO PATCH · every concept you reached came out solid/.test(solidSheet),
   solidSheet.slice(0, 300));

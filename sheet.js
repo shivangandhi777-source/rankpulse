@@ -108,7 +108,12 @@
         if (missing && missing.length) {
           lines.push('   Still missing: ' + list(missing) + '.');
         } else if (missing) {
-          lines.push('   Every idea a full answer needs turned up in your answer.');
+          /* Everything turned up, and the concept is still only "getting
+             there": the ideas came after the pushback, not in the first
+             answer. Say which, or the line reads like a contradiction. */
+          lines.push(entry.status === 'partial'
+            ? '   Every idea a full answer needs turned up after the follow-up, not in your first answer.'
+            : '   Every idea a full answer needs turned up in your answer.');
         }
         if (entry.ideas && entry.ideas.length) {
           lines.push('   A full answer needs: ' + list(entry.ideas) + '.');
