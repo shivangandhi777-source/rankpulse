@@ -191,12 +191,14 @@ try {
       summary: vis(document.getElementById('summary-screen')),
       viva: vis(document.getElementById('viva-screen')),
       patch: vis(document.getElementById('patch')),
+      sheet: vis(document.getElementById('sheet')),
       drawn: vis(document.getElementById('drawn')),
       explain: vis(document.getElementById('explain'))
     };
   })()`);
   check('nothing from a session is on screen before one starts',
-    !notYet.summary && !notYet.viva && !notYet.patch && !notYet.drawn && !notYet.explain, JSON.stringify(notYet));
+    !notYet.summary && !notYet.viva && !notYet.patch && !notYet.sheet && !notYet.drawn && !notYet.explain,
+    JSON.stringify(notYet));
   await shot('01-start-390');
 
   /* opening Advanced brings both back, unchanged */
@@ -223,13 +225,19 @@ try {
     rows: document.querySelectorAll('#panel .concept').length,
     states: Array.from(document.querySelectorAll('#panel .concept')).map((r) => r.dataset.state),
     status: document.getElementById('status').textContent,
-    drawnRows: document.querySelectorAll('#drawn-list .dg').length
+    drawnRows: document.querySelectorAll('#drawn-list .dg').length,
+    ringShown: !document.getElementById('ring-live').hidden,
+    skipShown: !document.getElementById('skip-btn').hidden,
+    pending: document.getElementById('question').dataset.pending || ''
   }))()`);
   check('the viva screen opens', opening.viva);
   check('no drawing appears beside a live question', opening.drawnRows === 0, String(opening.drawnRows));
   check('one bar per concept', opening.rows === 6, String(opening.rows));
   check('every bar starts unasked', opening.states.every((s) => s === 'unasked'), opening.states.join(','));
   check('the built-in examiner says so', /Built-in examiner/.test(opening.status), opening.status);
+  check('no score ring before the first answer', opening.ringShown === false, JSON.stringify(opening));
+  check('Skip is on screen once there is a question to skip', opening.skipShown === true, JSON.stringify(opening));
+  check('the pending line is gone once the question is up', opening.pending === '', JSON.stringify(opening));
   await shot('02-viva-start-390');
 
   const seen = [];
@@ -295,6 +303,11 @@ try {
   check('the ring carries the same number as the summary line', rings.summary === gripNumber + '%', rings.summary + ' vs ' + gripNumber);
   check('the small ring agrees with it', rings.live === rings.summary, rings.live + ' vs ' + rings.summary);
 
+  /* a session where everything held up still gets a sheet, and it says so */
+  const solidSheet = await evaluate('document.getElementById("sheet-text").value');
+  check('a session that came out solid still gets a study sheet',
+    /Nothing came out thin/.test(solidSheet) && /NO PATCH/.test(solidSheet), solidSheet.slice(-260));
+
   /* the drawings: on the summary, weakest first, drawn in svg and animated in css */
   const drawnNow = await evaluate(`(() => {
     const sec = document.getElementById('drawn');
@@ -351,6 +364,67 @@ try {
   /* a session ended before any answer must not claim a score */
   await evaluate('document.getElementById("end-btn").click()');
   await until('!document.getElementById("summary-screen").hidden', 'thin summary');
+
+  /* ---------- the study sheet ---------- */
+
+  const sheet = await evaluate(`(() => ({
+    shown: !document.getElementById('sheet').hidden,
+    text: document.getElementById('sheet-text').value,
+    folded: document.getElementById('sheet-more').open,
+    button: document.getElementById('sheet-btn').textContent
+  }))()`);
+  const sheetLines = sheet.text.split('\n').filter((line) => line.trim());
+  check('the summary offers a study sheet', sheet.shown && /^RankPulse study sheet$/.test(sheetLines[0]), JSON.stringify(sheet).slice(0, 200));
+  check('it names the chapter and the day', /Life Processes/.test(sheetLines[1]) && /\d+ \w+ \d{4}/.test(sheetLines[1]), sheetLines[1]);
+  check('it counts the questions it came from',
+    /^\d+ questions?, \d+ follow-ups?\. Concept grip \d+% of \d+ concepts? reached/.test(sheetLines[2]), sheetLines[2]);
+  check('it says what each answer missed', /Still missing: /.test(sheet.text) && /A full answer needs: /.test(sheet.text), sheet.text.slice(0, 600));
+  check('and it lays the patch out day by day',
+    /THE NEXT \d+ DAY/.test(sheet.text) && /Day 1 · \w{3} \d+ \w{3} · /.test(sheet.text), sheet.text.slice(-500));
+  check('the sheet is folded away until it is asked for', sheet.folded === false);
+
+  const copied = await evaluate(`(async () => {
+    window.__copied = null;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: function (t) { window.__copied = t; return Promise.resolve(); } }
+    });
+    document.getElementById('sheet-btn').click();
+    await new Promise((r) => setTimeout(r, 90));
+    return {
+      copied: window.__copied,
+      status: document.getElementById('sheet-status').textContent,
+      folded: document.getElementById('sheet-more').open
+    };
+  })()`);
+  check('one click copies the whole sheet', copied.copied === sheet.text, JSON.stringify(copied).slice(0, 220));
+  check('and it says so without unfolding anything', /Copied/.test(copied.status) && copied.folded === false, JSON.stringify(copied).slice(0, 220));
+
+  const blocked = await evaluate(`(async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: function () { return Promise.reject(new Error('blocked')); } }
+    });
+    document.execCommand = function () { return false; };
+    document.getElementById('sheet-btn').click();
+    await new Promise((r) => setTimeout(r, 140));
+    const box = document.getElementById('sheet-text');
+    return {
+      status: document.getElementById('sheet-status').textContent,
+      folded: document.getElementById('sheet-more').open,
+      visible: box.getClientRects().length > 0,
+      selected: box.selectionStart === 0 && box.selectionEnd === box.value.length,
+      tall: box.offsetHeight,
+      words: box.scrollHeight,
+      at: box.scrollTop
+    };
+  })()`);
+  check('a browser that refuses the clipboard gets the text on screen', blocked.folded && blocked.visible, JSON.stringify(blocked));
+  check('with the whole sheet selected for a manual copy', blocked.selected, JSON.stringify(blocked));
+  check('and a line saying what to do', /select it and copy/.test(blocked.status), blocked.status);
+  check('the box is as tall as the sheet, and opens at the top', blocked.tall >= blocked.words - 4 && blocked.at === 0, JSON.stringify(blocked));
+  await shot('06b-study-sheet-390');
+
   await evaluate('document.getElementById("again-btn").click()');
   await until('!document.getElementById("start-screen").hidden', 'back to start again');
   await evaluate('document.getElementById("start-btn").click()');
@@ -361,15 +435,22 @@ try {
     count: document.getElementById('summary-count').textContent,
     countWord: document.getElementById('summary-count-word').textContent,
     gripHidden: document.getElementById('summary-grip').hidden,
+    lineHidden: document.getElementById('summary-line').hidden,
+    ringHidden: document.getElementById('summary-ring-wrap').hidden,
+    sheetHidden: document.getElementById('sheet').hidden,
     drawnHidden: document.getElementById('drawn').hidden,
     weak: document.getElementById('summary-weak').textContent,
     states: Array.from(document.querySelectorAll('#summary-panel .concept')).map((r) => r.dataset.state)
   }))()`);
   check('an empty session shows no grip figure', empty.gripHidden, JSON.stringify(empty));
+  check('and no count of nothing', empty.lineHidden, JSON.stringify(empty));
+  check('and no score ring', empty.ringHidden, JSON.stringify(empty));
+  check('and no study sheet to copy', empty.sheetHidden, JSON.stringify(empty));
   check('a session ended before answering counts no questions', empty.count === '0' && empty.countWord === 'questions', JSON.stringify(empty));
   check('an empty session says there is nothing to score', /nothing to score yet/.test(empty.weak), empty.weak);
   check('an empty session leaves every bar unasked', empty.states.every((s) => s === 'unasked'), empty.states.join(','));
   check('an empty session draws nothing rather than a placeholder', empty.drawnHidden === true, JSON.stringify(empty).slice(0, 140));
+  await shot('08-empty-summary-390');
 
   /* ending mid-question counts the answers, not the questions on screen */
   await evaluate('document.getElementById("again-btn").click()');

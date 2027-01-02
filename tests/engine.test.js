@@ -13,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js', 'patch.js', 'progress.js', 'diagrams.js'].forEach((file) => {
+['questions.js', 'examiner.js', 'scorecard.js', 'gemini.js', 'patch.js', 'sheet.js', 'progress.js', 'diagrams.js'].forEach((file) => {
   vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file });
 });
 
@@ -121,6 +121,58 @@ eq('counts add up to the concept list', summary.counts.solid + summary.counts.pa
 eq('grip is solid plus half of partial over what was attempted', summary.grip, Math.round(((1 + 0.5 * 2) / 3) * 100));
 eq('weak list holds the partial and thin concepts in order', summary.weak, [second.concept, third.concept]);
 
+/* ---------- what the scorecard keeps for the study sheet ---------- */
+
+eq('the ideas the best answer carried are kept',
+  card.find(first.id).met, ['pseudopodia', 'vacuole', 'intracellular', 'engulf']);
+eq('an answer that carried nothing keeps an empty list', card.find(second.id).met, ['stomata', 'diffusion']);
+
+/* ---------- the study sheet ---------- */
+
+const sheetCard = new NS.Scorecard(chapter.id);
+sheetCard.record(chapter.concepts[0].id, 'It engulfs food with pseudopodia into a food vacuole.');
+sheetCard.record(chapter.concepts[1].id, 'It just happens.');
+const sheetText = NS.Sheet.build({
+  chapter: chapter,
+  date: new Date(2027, 0, 2),
+  questions: 3,
+  pushbacks: 1,
+  summary: sheetCard.summary(),
+  entries: sheetCard.entries,
+  patch: NS.Patch.build(sheetCard, 7),
+  url: 'https://example.invalid/rankpulse/'
+});
+const sheetLines = sheetText.split('\n');
+check('the sheet opens on the chapter and the day',
+  sheetLines[0] === 'RankPulse study sheet' && /^Life Processes .* · 2 January 2027$/.test(sheetLines[1]), sheetLines.slice(0, 2).join(' | '));
+check('the sheet counts the session it came from',
+  /^3 questions, 1 follow-up\. Concept grip \d+% of 2 concepts reached: /.test(sheetLines[3]), sheetLines[3]);
+check('the sheet names the concept that came out thin', /Gas exchange in a leaf · thin/.test(sheetText), sheetText.slice(0, 400));
+check('and what that answer was missing, from the ideas it did not carry',
+  /Still missing: stomata, diffusion, intercellular and spaces\./.test(sheetText), sheetText.slice(0, 500));
+check('it never calls a solid concept missing anything',
+  !/Nutrition in Amoeba · /.test(sheetText) && /SOLID · nothing to do\n   Nutrition in Amoeba/.test(sheetText), sheetText.slice(0, 600));
+check('it lists what the session never reached', /NOT TESTED THIS SESSION/.test(sheetText) && /Arteries and veins/.test(sheetText));
+check('the patch is laid out day by day, from the session day',
+  /THE NEXT 7 DAYS/.test(sheetText) && /Day 1 · Sat 2 Jan · /.test(sheetText) && /Day 7 · Fri 8 Jan · /.test(sheetText), sheetText.slice(-400));
+check('the sheet says where to practise again', /Practise again: https:\/\/example\.invalid\/rankpulse\/$/.test(sheetText));
+check('a session with nothing answered gets no plan and no invented line',
+  /nothing to revise from it yet/.test(NS.Sheet.build({ chapter: chapter, date: new Date(2027, 0, 2), summary: { attempted: 0, counts: {} }, entries: [] })));
+const solidCard = new NS.Scorecard(chapter.id);
+chapter.concepts.forEach((c) => solidCard.record(c.id, goodAnswer(c)));
+const solidSheet = NS.Sheet.build({
+  chapter: chapter,
+  date: new Date(2027, 0, 2),
+  questions: 6,
+  pushbacks: 0,
+  summary: solidCard.summary(),
+  entries: solidCard.entries,
+  patch: NS.Patch.build(solidCard, 7)
+});
+check('a session where everything held up says there is nothing to patch',
+  /Nothing came out thin/.test(solidSheet) && /NO PATCH · every concept you reached came out solid/.test(solidSheet),
+  solidSheet.slice(0, 300));
+
 /* ---------- naming a concept from a model ---------- */
 
 eq('resolves a concept id', card.find('leaf-gas-exchange').id, 'leaf-gas-exchange');
@@ -162,6 +214,7 @@ const marked = markCard2.applyMark(markConcept.id, markAnswer, [
 ]);
 eq('two real quotes are kept, a made-up idea and a made-up quote are not', marked.evidence.length, 2);
 eq('the evidence is the students own words', marked.evidence[0].quote, 'pushes out pseudopodia');
+eq('and the ideas those quotes earned are kept for the study sheet', marked.met, [ideaA, ideaB]);
 check('the mark scores against the ideas, not the words', marked.best > 0 && marked.best < 1, String(marked.best));
 
 const fabricated = new NS.Scorecard(chapter.id);

@@ -263,6 +263,20 @@ button {
   transition: border-color 250ms var(--ease), padding-left 250ms var(--ease), background 250ms var(--ease);
 }
 
+/* The examiner writing the first question: there is nothing to answer yet, so
+   the question line says what is happening instead of leaving a blank where a
+   question goes. Drawn in css on purpose: the element stays empty, so nothing
+   that reads the page mistakes this for a question. */
+.question[data-pending="true"]::before {
+  content: "One moment. The examiner is reading the chapter.";
+  display: block;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  letter-spacing: 0;
+}
+
 /* The examiner pushing back: the question takes an amber edge and a badge. */
 .question[data-kind="pushback"] {
   border-left-color: var(--mid);
@@ -681,6 +695,44 @@ button {
 }
 
 .patch-day[data-state="thin"] .patch-day-concept { color: var(--thin-ink); }
+
+/* ---------- the study sheet ----------
+ *
+ * The session as plain text, for notes or for the night before the exam. It is
+ * a quiet block at the end of the summary: one button, and the same words
+ * folded away underneath for a browser that will not copy and for reading it
+ * on screen. Set in the mono face because it is going to be pasted somewhere
+ * else, and it should look like what will arrive there.
+ */
+
+.sheet {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+.sheet-lede {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  margin: 0 0 12px;
+}
+
+.sheet-more { margin-top: 12px; }
+
+.sheet-more summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  list-style-position: inside;
+}
+
+.sheet-text {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  min-height: 220px;
+}
 
 /* ---------- the home dashboard ----------
  *

@@ -176,10 +176,10 @@
 
     <section id="summary-screen" class="card" hidden>
       <h2>Session ended</h2>
-      <p class="summary-line"><strong id="summary-count">0</strong> <span id="summary-count-word">questions</span>, <strong id="summary-pushbacks">0</strong> <span id="summary-pushback-word">follow-ups</span>.</p>
+      <p id="summary-line" class="summary-line"><strong id="summary-count">0</strong> <span id="summary-count-word">questions</span>, <strong id="summary-pushbacks">0</strong> <span id="summary-pushback-word">follow-ups</span>.</p>
       <p id="summary-grip" class="summary-line" hidden></p>
 
-      <div class="ring-wrap">
+      <div id="summary-ring-wrap" class="ring-wrap">
         <span id="ring-summary" class="ring ring-lg" role="img" aria-label="Session score: nothing answered yet"></span>
       </div>
 
@@ -209,6 +209,22 @@
         <ol id="patch-plan" class="patch-plan"></ol>
       </section>
 
+      <!-- The session as plain text. One click puts it on the clipboard; the
+           same words sit below for a browser that will not copy, and for
+           reading the sheet on screen. -->
+      <section id="sheet" class="sheet" aria-labelledby="sheet-title" hidden>
+        <div class="panel-head">
+          <span id="sheet-title" class="panel-title">Study sheet</span>
+        </div>
+        <p class="sheet-lede">This session as plain text: what held up, what it missed, and the patch.</p>
+        <button id="sheet-btn" class="ghost" type="button">Copy the study sheet</button>
+        <p id="sheet-status" class="fine" role="status"></p>
+        <details id="sheet-more" class="sheet-more">
+          <summary>Read it here</summary>
+          <textarea id="sheet-text" class="sheet-text" rows="16" readonly spellcheck="false" aria-label="The study sheet as plain text"></textarea>
+        </details>
+      </section>
+
       <section id="drawn" class="drawn" aria-labelledby="drawn-title" hidden>
         <div class="panel-head">
           <span id="drawn-title" class="panel-title">Drawn: how it works</span>
@@ -234,6 +250,7 @@
   <script src="diagrams.js"></script>
   <script src="voice.js"></script>
   <script src="patch.js"></script>
+  <script src="sheet.js"></script>
   <script src="progress.js"></script>
   <script src="gemini.js"></script>
   <script src="dashboard.js"></script>

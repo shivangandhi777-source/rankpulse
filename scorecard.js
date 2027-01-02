@@ -43,6 +43,7 @@
         bestWords: 0,
         status: 'unasked',
         evidence: [],       // the student's own words behind the best mark
+        met: null,          // which ideas the best answer actually carried
         note: ''            // why a mark was not used, when one was not
       };
     });
@@ -83,11 +84,18 @@
     return bestScore >= 0.6 ? best : null;
   };
 
-  function bookkeep(entry, coverage, spoken) {
+  /* met is which of the concept's ideas this answer actually carried. It is
+     kept beside the best mark, for the study sheet, which has to be able to
+     say what was missing without guessing. Recording only: the mark, the bar
+     and the status are computed exactly as they were. */
+  function bookkeep(entry, coverage, spoken, met) {
     entry.attempts += 1;
     if (entry.first === null) {
       entry.first = coverage;
       entry.firstWords = spoken;
+    }
+    if (entry.best === null || coverage >= entry.best) {
+      if (met) entry.met = met.slice();
     }
     if (entry.best === null || coverage > entry.best) {
       entry.best = coverage;
@@ -117,7 +125,7 @@
 
     var said = NS.ideasPresent(answer, entry.ideas);
     var coverage = entry.ideas.length ? said.length / entry.ideas.length : 0;
-    bookkeep(entry, coverage, wordCount(answer));
+    bookkeep(entry, coverage, wordCount(answer), said);
     return entry;
   };
 
@@ -151,7 +159,7 @@
       });
     }
     entry.note = '';
-    bookkeep(entry, coverage, wordCount(answer));
+    bookkeep(entry, coverage, wordCount(answer), kept.map(function (credit) { return credit.idea; }));
     return entry;
   };
 
