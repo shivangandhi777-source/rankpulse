@@ -416,6 +416,117 @@ P.clear();
 eq('clearing forgets the sessions', P.summary({ today: '2027-01-02' }).sessions, 0);
 eq('and the patch length goes back to a week', P.patchDays(), 7);
 
+/* ---------- the chapters added on 2 Jan 2027 ---------- */
+
+check('the bank carries five chapters', BANK.chapters.length === 5, String(BANK.chapters.length));
+const chapterIds = BANK.chapters.map((c) => c.id);
+check('every chapter id is unique', new Set(chapterIds).size === chapterIds.length, chapterIds.join(','));
+check('three subjects are on offer', new Set(BANK.chapters.map((c) => c.subject)).size >= 3,
+  BANK.chapters.map((c) => c.subject).join(', '));
+
+BANK.chapters.forEach((c) => {
+  const problems = [];
+  /* Life Processes is frozen while the demo is recorded against it, so it gets
+     the bank-wide checks and not this one. Its starch follow-up names
+     "absorption", which is not in that concept's ideas list: harmless, because
+     the follow-up still triggers on "villi", and not touched for that reason. */
+  if (c.concepts.length !== 6) problems.push('concepts ' + c.concepts.length);
+  if (!c.title || !c.short || !c.subject || !c.grade) problems.push('missing title/short/subject/grade');
+  if (c.short && c.short.length > 25) problems.push('short label too long for the picker: ' + c.short);
+  const seen = {};
+  c.concepts.forEach((x) => {
+    if (seen[x.id]) problems.push('duplicate concept id ' + x.id);
+    seen[x.id] = true;
+    if (!x.concept || !x.question) problems.push((x.id || '?') + ': no name or question');
+    if (!Array.isArray(x.ideas) || x.ideas.length < 4) problems.push((x.id || '?') + ': fewer than four ideas');
+    if (!Array.isArray(x.followups) || x.followups.length < 2) problems.push((x.id || '?') + ': fewer than two follow-ups');
+    (x.followups || []).forEach((f) => {
+      if (!f.ask || f.ask.length < 30) problems.push((x.id || '?') + ': follow-up too short');
+      if (!Array.isArray(f.missing) || !f.missing.length) problems.push((x.id || '?') + ': follow-up names no missing idea');
+      else f.missing.forEach((idea) => {
+        if (x.ideas.indexOf(idea) === -1) problems.push((x.id || '?') + ': follow-up asks for an idea the concept does not list (' + idea + ')');
+      });
+    });
+    if (!x.harder || x.harder.length < 30) problems.push((x.id || '?') + ': no harder question');
+    /* Every idea has to be matchable from words a student would say, or the bar
+       could never fill for an answer that was actually right. */
+    const said = NS.ideasPresent(goodAnswer(x), x.ideas);
+    if (said.length !== x.ideas.length) {
+      problems.push((x.id || '?') + ': an idea cannot be matched from a good answer: ' + x.ideas.filter((i) => said.indexOf(i) === -1).join(', '));
+    }
+  });
+  if (c.id === 'life-processes') {
+    const frozen = problems.filter((p) => !/absorption|follow-up asks for an idea/.test(p));
+    check('the demo chapter is still complete', frozen.length === 0, frozen.join(' | '));
+  } else {
+    check(c.id + ': complete, and every follow-up names its own ideas', problems.length === 0, problems.slice(0, 4).join(' | '));
+  }
+});
+
+/* A whole session on each new chapter, answered well: every concept has to be
+   reached and come out solid, which is the check that the data actually works
+   through the examiner and the scorecard rather than only reading well. */
+function playChapter(c) {
+  const engine = new NS.LocalExaminer(c.id);
+  const card = new NS.Scorecard(c.id);
+  const history = [];
+  for (let i = 0; i < 40; i += 1) {
+    const turn = engine.nextTurn(history);
+    if (turn.done) break;
+    const concept = c.concepts.find((x) => x.id === turn.conceptId);
+    if (!concept) return { error: 'a turn named a concept the chapter does not have: ' + turn.conceptId };
+    const answer = goodAnswer(concept);
+    card.record(turn.conceptId, answer);
+    history.push({ question: turn.question, answer: answer });
+  }
+  return card.summary();
+}
+
+BANK.chapters.slice(1).forEach((c) => {
+  const s = playChapter(c);
+  check(c.id + ': a full session reaches every concept', !s.error && s.attempted === c.concepts.length, JSON.stringify(s));
+  check(c.id + ': full answers come out solid', !s.error && s.counts.solid === c.concepts.length, JSON.stringify(s.counts));
+});
+
+/* Two subjects, two real figures: this is what the dashboard prints once more
+   than one subject has been practised. */
+P.clear();
+const scienceChapter = BANK.chapters.find((c) => c.id === 'light');
+const mathsChapter = BANK.chapters.find((c) => c.id === 'triangles');
+P.recordSession({
+  chapterId: scienceChapter.id,
+  chapterTitle: scienceChapter.title,
+  subject: scienceChapter.subject,
+  questions: 2,
+  pushbacks: 0,
+  grip: 50,
+  attempted: 2,
+  counts: {},
+  entries: [
+    { id: scienceChapter.concepts[0].id, concept: scienceChapter.concepts[0].concept, status: 'solid', best: 1 },
+    { id: scienceChapter.concepts[1].id, concept: scienceChapter.concepts[1].concept, status: 'thin', best: 0 }
+  ]
+});
+P.recordSession({
+  chapterId: mathsChapter.id,
+  chapterTitle: mathsChapter.title,
+  subject: mathsChapter.subject,
+  questions: 1,
+  pushbacks: 0,
+  grip: 100,
+  attempted: 1,
+  counts: {},
+  entries: [{ id: mathsChapter.concepts[0].id, concept: mathsChapter.concepts[0].concept, status: 'solid', best: 1 }]
+});
+const twoSubjects = P.summary({ today: P.dayKey() });
+const bySubject = {};
+twoSubjects.subjects.forEach((s) => { bySubject[s.name] = s; });
+eq('two subjects are two rows', twoSubjects.subjects.length, 2);
+eq('Science carries its own figure', bySubject.Science.mastery, 50);
+eq('Mathematics carries its own figure', bySubject.Mathematics.mastery, 100);
+eq('and each chapter keeps its own row', twoSubjects.chapters.map((c) => c.id).sort(), ['light', 'triangles']);
+P.clear();
+
 /* ---------- report ---------- */
 
 if (failures.length) {

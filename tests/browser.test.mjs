@@ -1130,6 +1130,67 @@ try {
     landed.pending === '' && /Question 1/.test(landed.counter) && landed.skipHidden === false, JSON.stringify(landed));
   check('and the ring still waits for a mark', landed.ringHidden === true, JSON.stringify(landed));
 
+  /* ---------- a second subject on the home screen (2 Jan 2027) ---------- */
+
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.RANKPULSE_VIVA_PROXY = ""; try { delete window.fetch; } catch (e) {}' });
+  await send('Page.navigate', { url: URL_BASE + '?subjects=' + Date.now() });
+  await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'page load for the second subject');
+  await evaluate('window.localStorage.removeItem("rankpulse.progress.v1")');
+  await send('Page.navigate', { url: URL_BASE + '?subjects=' + Date.now() });
+  await until('document.readyState === "complete" && !!window.RankPulse && !!document.getElementById("chapter")', 'clean page load for the second subject');
+
+  const chapterOptions = await evaluate('Array.from(document.getElementById("chapter").options).map((o) => ({ value: o.value, text: o.textContent }))');
+  check('the picker offers five chapters', chapterOptions.length === 5, JSON.stringify(chapterOptions.map((o) => o.text)));
+  check('and more than one subject', chapterOptions.some((o) => /Triangles/.test(o.text)) && chapterOptions.some((o) => /Life Processes/.test(o.text)),
+    JSON.stringify(chapterOptions.map((o) => o.text)));
+
+  /* one thin answer on Life Processes */
+  await evaluate('document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'a Life Processes question');
+  await evaluate('document.getElementById("answer").value = "It just happens somehow."; document.getElementById("send-btn").click()');
+  await until('!document.getElementById("send-btn").disabled', 'the Life Processes answer');
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'the Life Processes summary');
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'home after Life Processes');
+
+  /* one thin answer on Triangles */
+  await evaluate('document.getElementById("chapter").value = "triangles"; document.getElementById("start-btn").click()');
+  await until('document.getElementById("question").textContent.length > 10', 'a Triangles question');
+  const triangleQuestion = await evaluate('document.getElementById("question").textContent');
+  check('another subject asks its own question', /triangle|side|angle|sides|angles/i.test(triangleQuestion), triangleQuestion);
+  await evaluate('document.getElementById("answer").value = "It just happens somehow."; document.getElementById("send-btn").click()');
+  await until('!document.getElementById("send-btn").disabled', 'the Triangles answer');
+  await evaluate('document.getElementById("end-btn").click()');
+  await until('!document.getElementById("summary-screen").hidden', 'the Triangles summary');
+  const mathsSheet = await evaluate(`(() => ({
+    grip: document.getElementById('summary-grip').textContent,
+    sheet: document.getElementById('sheet-text').value,
+    row: Array.from(document.querySelectorAll('#summary-panel .concept:not([hidden]) .concept-name')).map((n) => n.textContent)
+  }))()`);
+  check('a session on another subject scores the same way', /Concept grip \d+% of the 1 reached/.test(mathsSheet.grip), mathsSheet.grip);
+  check('its summary shows the concept that subject asked about',
+    mathsSheet.row.length === 1 && /congruence|angle|triangle|CPCT/i.test(mathsSheet.row[0]), JSON.stringify(mathsSheet.row));
+  check('and its study sheet names the chapter', /Triangles \(Class 9 Mathematics\)/.test(mathsSheet.sheet), mathsSheet.sheet.split('\n')[1]);
+  await shot('13-maths-summary-390');
+
+  await evaluate('document.getElementById("again-btn").click()');
+  await until('!document.getElementById("start-screen").hidden', 'home after Triangles');
+  await sleep(150);
+  const twoSubjects = await evaluate(`(() => ({
+    meta: document.getElementById('mastery-meta').textContent,
+    rows: Array.from(document.querySelectorAll('#mastery-rows .concept')).map((r) => ({
+      name: r.querySelector('.concept-name').textContent,
+      figure: r.querySelector('.concept-state').textContent
+    })),
+    subjects: Array.from(document.querySelectorAll('#mastery-meta')).map((n) => n.textContent)
+  }))()`);
+  check('the home shows a figure for each subject, not a dash',
+    /Science \d+%/.test(twoSubjects.meta) && /Mathematics \d+%/.test(twoSubjects.meta), twoSubjects.meta);
+  check('with one mastery row per chapter answered',
+    twoSubjects.rows.length === 2 && twoSubjects.rows.every((r) => /^\d+%$/.test(r.figure)), JSON.stringify(twoSubjects.rows));
+  await shot('14-home-two-subjects-390');
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   if (failures.length) {
